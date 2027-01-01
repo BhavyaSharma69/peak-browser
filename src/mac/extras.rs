@@ -295,6 +295,7 @@ fn commands() -> Vec<(&'static str, &'static str, &'static str, Sel)> {
         ("Passwords", "logins", "", sel!(showPasswords:)),
         ("Downloads", "files", "⌥⌘L", sel!(showDownloads:)),
         ("Back Up Now", "save", "", sel!(backUpNow:)),
+        ("Take the Tour", "help gestures swipes learn", "", sel!(showTour:)),
         ("Change Your Name", "greeting hello", "", sel!(askName:)),
         ("Climb, an Offline Game", "play goat", "", sel!(playClimb:)),
         ("Browser Speed Test", "benchmark", "", sel!(speedTest:)),
@@ -413,6 +414,10 @@ impl Delegate {
         if n == 2 && self.st(|s| s.settings.name.is_none()) {
             // Not from inside the timer, which would stop it while the question is up.
             unsafe { self.performSelector_withObject_afterDelay(sel!(askName:), None, 0.0) };
+        }
+        if n >= 2 && self.st(|s| s.settings.name.is_some() && !s.settings.toured) {
+            self.change(|s| s.toured = true); // once, whatever happens next
+            unsafe { self.performSelector_withObject_afterDelay(sel!(showTour:), None, 0.0) };
         }
         if n % 5 == 2 {
             self.watch_memory(n);

@@ -1,0 +1,54 @@
+.tour main{max-width:880px;min-height:calc(100vh - 20px);box-sizing:border-box;padding-top:34px;padding-bottom:34px;display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;gap:22px 0}
+.tour .skip{grid-column:1/-1;justify-self:end;color:var(--dim)}
+.tour section{grid-column:1/-1;display:none;grid-template-columns:1fr 1fr;gap:20px 46px;align-items:center;width:100%}
+.tour h1{margin:0 0 12px;font-size:31px;line-height:1.16;text-wrap:balance}.tour p{margin:0 0 12px;font-size:16px;line-height:1.5}.tour p.also{color:var(--dim);font-size:14px}
+.tour .go{display:flex;gap:10px;margin-top:22px}.tour .go>*{cursor:pointer;font-size:15px;padding:9px 18px}.tour .go .main{background:var(--accent);color:var(--on)}
+.tour input{appearance:none;-webkit-appearance:none;width:10px;height:10px;margin:0;border-radius:50%;background:var(--line);cursor:pointer;grid-row:3}.tour input:checked{background:var(--accent)}.tour input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:760px){.tour section{grid-template-columns:1fr}.tour h1{font-size:26px}}
+/* the small browser window */
+.win{position:relative;width:100%;max-width:400px;aspect-ratio:40/36;justify-self:center;font-size:12px;user-select:none;-webkit-user-select:none}
+.win *{box-sizing:border-box}.win>*,.tb,.scr,.win .tb>*,.scr>*{position:absolute}
+.box{inset:0 0 24% 0;border-radius:calc(11px*var(--r));background:var(--strip);box-shadow:0 0 0 1px var(--line),0 14px 34px #0002;overflow:hidden}
+.scr{left:0;right:0;top:36px;bottom:0;background:var(--card);overflow:hidden}.scr>*{inset:0;background:var(--card)}
+.tb{left:8px;top:6px;right:8px;height:30px}.tb>span{height:30px;width:31%;padding:7px 9px;border-radius:calc(8px*var(--r)) calc(8px*var(--r)) 0 0;white-space:nowrap;color:var(--dim)}.tb>span:nth-child(2){left:33%}.tb>span:nth-child(3){left:66%}
+.tb .on{background:var(--card);color:var(--fg)}.tb i,.step i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px;background:var(--dim)}.tb .yt i,.step.yt i{background:#e5484d}
+.tb em{position:absolute;right:7px;top:7px;min-width:17px;height:17px;border-radius:9px;background:var(--accent);color:var(--on);font:600 11px/17px system-ui;text-align:center}
+.tb .moon{position:absolute;left:14px;top:13px;width:11px;height:11px;border-radius:50%;box-shadow:inset 3.5px -2px 0 1px var(--accent)}
+.wave{position:absolute;right:9px;top:10px;display:flex;gap:2px;height:11px;align-items:flex-end}.wave u{width:2.5px;height:100%;background:var(--accent);animation:wave .7s ease-in-out infinite alternate}.wave u:nth-child(2){animation-delay:-.3s;height:60%}.wave u:nth-child(3){animation-delay:-.5s;height:80%}
+.step{left:16px;width:45%;height:30px;padding:7px 10px;border-radius:calc(8px*var(--r));background:var(--card);color:var(--fg);box-shadow:0 0 0 1px var(--line),0 6px 16px #0003;white-space:nowrap;overflow:hidden}
+.ln{padding:22px 24px}.ln u{display:block;height:8px;border-radius:4px;background:var(--line);margin-bottom:12px}.ln u:first-child{height:15px;width:55%}.ln u:nth-child(3){width:86%}.ln u:nth-child(5){width:70%}.ln u.a{background:var(--accent);width:46%}
+.home{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:20px 18px;align-content:start}.home u{display:block;aspect-ratio:16/10;border-radius:calc(6px*var(--r));background:var(--c)}
+.vid{display:grid;place-items:center;background:var(--c)!important}.vid::before{content:"";width:0;height:0;border:19px solid transparent;border-left:31px solid #fff;border-right:0;opacity:.92}.vid::after{content:"";position:absolute;left:16px;bottom:16px;height:4px;width:45%;border-radius:2px;background:#fff;animation:play 8s linear infinite}.vid.wait::after{width:0;animation:none}
+.c1{--c:#3d7ab8}.c2{--c:#b5643c}.c3{--c:#4b8b63}.c4{--c:#7d5ba6}.c5{--c:#a8893a}.c6{--c:#8d4560}
+.tag{left:50%!important;top:16px!important;right:auto!important;bottom:auto!important;inset:auto;transform:translateX(-50%);padding:5px 12px;border-radius:14px;background:#111c!important;color:#fff;white-space:nowrap}
+.cur{width:19px;height:25px;left:0;top:0;z-index:5}.cur path{fill:var(--fg);stroke:var(--card);stroke-width:1.5}
+/* the trackpad and the keys */
+.pad{left:50%;bottom:0;width:41%;height:22%;margin-left:-20.5%;border-radius:calc(11px*var(--r));background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.pad b{position:absolute;top:34%;left:50%;width:22px;height:22px;margin-left:-25px;border-radius:50%;background:var(--accent);box-shadow:28px 5px 0 var(--accent)}.pad svg{position:absolute;inset:auto 0 6px;margin:auto;width:60px;height:10px;stroke:var(--dim);fill:none;stroke-width:1.5}
+.key{bottom:3%;height:40px;min-width:46px;padding:0 13px;border-radius:calc(8px*var(--r));background:var(--card);box-shadow:0 0 0 1px var(--line),0 3px 0 var(--line);font:600 15px/40px system-ui;text-align:center}.key.l{left:6%}.key.r{right:3%;min-width:25%}.key.m{left:50%;transform:translateX(-50%)}
+/* how they move: 8 s each, over and over */
+.win [class*=m-]{animation:8s cubic-bezier(.4,0,.2,1) infinite}
+.win .m-sleep{animation-name:sleep}@keyframes sleep{0%,24%{opacity:1}32%,66%{opacity:.5}70%,100%{opacity:1}}
+.win .m-moon{animation-name:moon}@keyframes moon{0%,24%{opacity:0;transform:scale(0)}32%,66%{opacity:1;transform:none}70%,100%{opacity:0;transform:scale(0)}}
+.win .m-five{animation-name:five;opacity:0}@keyframes five{0%,6%{opacity:0}12%,26%{opacity:1}32%,100%{opacity:0}}
+.win .m-after{animation-name:after;opacity:0}@keyframes after{0%,67%{opacity:0}70%,96%{opacity:1}100%{opacity:0}}
+.win .m-before{animation-name:before}@keyframes before{0%,67%{opacity:1}70%,96%{opacity:0}100%{opacity:1}}
+.win .m-late{animation-name:late}@keyframes late{0%,37%{opacity:0;transform:translateY(-9px)}44%,94%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.win .m-two{animation-name:two}@keyframes two{0%,61%{opacity:0}63%,94%{opacity:1}100%{opacity:0}}
+.win .m-to-tab2{transform:translate(170px,22px);animation-name:totab2}@keyframes totab2{0%,40%{transform:translate(300px,200px)}62%{transform:translate(170px,22px)}66%{transform:translate(170px,22px) scale(.8)}70%,94%{transform:translate(170px,22px)}100%{transform:translate(300px,200px)}}
+.win .m-to-link{transform:translate(104px,148px);animation-name:tolink}@keyframes tolink{0%,8%{transform:translate(290px,210px)}28%{transform:translate(104px,148px)}32%{transform:translate(104px,148px) scale(.8)}36%,48%{transform:translate(104px,148px)}64%,90%{transform:translate(86px,20px)}100%{transform:translate(290px,210px)}}
+.win .m-to-vids{transform:translate(74px,88px);animation-name:tovids}@keyframes tovids{0%,8%{transform:translate(290px,230px)}30%{transform:translate(74px,88px)}34%{transform:translate(74px,88px) scale(.8)}38%,44%{transform:translate(74px,88px)}56%{transform:translate(196px,88px)}60%{transform:translate(196px,88px) scale(.8)}64%,92%{transform:translate(196px,88px)}100%{transform:translate(290px,230px)}}
+.win .m-to-yt{transform:translate(190px,22px);animation-name:toyt}@keyframes toyt{0%,6%{transform:translate(290px,210px)}24%{transform:translate(190px,22px)}28%{transform:translate(190px,22px) scale(.8)}32%,62%{transform:translate(190px,22px)}66%{transform:translate(190px,22px) scale(.8)}70%,92%{transform:translate(190px,22px)}100%{transform:translate(290px,210px)}}
+.win .m-click1{animation-name:click1}@keyframes click1{0%,28%{opacity:0}30%,98%{opacity:1}100%{opacity:0}}
+.win .m-click2{animation-name:after;opacity:0}
+.win .m-hold{animation-name:hold}@keyframes hold{0%,20%{transform:none;color:inherit}24%,66%{transform:translateY(3px);color:var(--accent)}72%,100%{transform:none;color:inherit}}
+.win .m-right{transform:translateX(38px);animation-name:right}@keyframes right{0%,20%{transform:translateX(-38px);opacity:0}27%{transform:translateX(-38px);opacity:1}48%{transform:translateX(38px);opacity:1}56%,100%{transform:translateX(38px);opacity:0}}
+.win .m-left{transform:translateX(-38px);animation-name:left}@keyframes left{0%,12%{transform:translateX(38px);opacity:0}18%{transform:translateX(38px);opacity:1}36%{transform:translateX(-38px);opacity:1}44%,100%{transform:translateX(-38px);opacity:0}}
+.win .m-out{transform:translateX(62%);animation-name:out}@keyframes out{0%,27%{transform:none;opacity:1}50%,94%{transform:translateX(101%);opacity:1}97%{transform:translateX(101%);opacity:0}98%{transform:none;opacity:0}100%{opacity:1}}
+.win .m-in{transform:translateX(38%);animation-name:in}@keyframes in{0%,18%{transform:translateX(101%);opacity:1}38%,95%{transform:none;opacity:1}99%,100%{transform:none;opacity:0}}
+.win .m-space{animation-name:space}@keyframes space{0%,62%{transform:none;color:inherit}66%{transform:translateY(3px);color:var(--accent)}72%,100%{transform:none;color:inherit}}
+.win .m-gone{transform:translateX(50%) scale(.8);animation-name:gone}@keyframes gone{0%,27%{transform:none;opacity:1}50%,92%{transform:translateX(70%) scale(.3);opacity:0}93%{transform:none;opacity:0}100%{opacity:1}}
+.win .m-less{animation-name:less}@keyframes less{0%,46%{opacity:0}48%,94%{opacity:1}100%{opacity:0}}
+.win .m-to-x{transform:translate(236px,22px);animation-name:tox}@keyframes tox{0%,10%{transform:translate(310px,210px)}36%{transform:translate(236px,22px)}42%{transform:translate(236px,22px) scale(.8)}46%,92%{transform:translate(236px,22px)}100%{transform:translate(310px,210px)}}
+.win .m-drop{animation-name:drop}@keyframes drop{0%,44%{opacity:1;transform:none}52%,92%{opacity:0;transform:translateX(26px)}100%{opacity:1;transform:none}}
+@keyframes wave{from{transform:scaleY(.35)}}@keyframes play{from{width:8%}to{width:82%}}.wave u{transform-origin:bottom}
