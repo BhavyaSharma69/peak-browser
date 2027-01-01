@@ -1,0 +1,86 @@
+size 1240 760
+front
+wait 6000
+open https://news.ycombinator.com/
+wait 5000
+click 250 136
+wait 6000
+state
+move 600 500
+swipe 30
+wait 6000
+state
+shot 70-next
+swipe 30
+wait 6000
+state
+swipe -30
+wait 2500
+state
+shot 71-list
+swipe 30
+wait 5000
+state
+swipe -30
+wait 4000
+state
+move 600 420
+open https://www.google.com/search?q=rust+language+tutorial
+wait 7000
+on #rso a h3
+wait 7000
+state
+swipe 30
+wait 6000
+state
+swipe 30
+wait 6000
+state
+swipe -30
+wait 2500
+state
+shot 74-google
+open https://search.brave.com/search?q=penguin
+wait 7000
+on .snippet[data-type=web] a:not(.deep-link)
+wait 7000
+state
+swipe 30
+wait 6000
+state
+swipe 30
+wait 6000
+state
+swipe -30
+wait 2500
+state
+open https://arxiv.org/list/physics.flu-dyn/new
+wait 5000
+on dl#articles > dt a[title=Abstract]
+wait 7000
+state
+swipe 30
+wait 6000
+state
+swipe 30
+wait 6000
+state
+swipe -30
+wait 2500
+state
+open https://www.flipkart.com/search?q=notebook
+wait 7000
+on div[data-id] a[href*="/p/"]
+wait 7000
+state
+swipe 30
+wait 6000
+state
+swipe 30
+wait 6000
+state
+swipe -30
+wait 2500
+state
+shot 75-flipkart
+quit

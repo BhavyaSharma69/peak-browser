@@ -33,9 +33,20 @@ A tab stays awake while it plays sound, holds text you typed, or you choose **Ta
 
 The Windows version has the same tabs, stacks, themes, loading screens, YouTube player, queue, ad blocking, dark websites, notes, citations, reading list and history search. Use Ctrl where this page says ⌘.
 
-Not there yet: swipes, the command bar, split view, peek, the mini player, the Google account ladder, focus mode, and Peak's own encrypted passwords and backup. WebView2 saves passwords instead, and you can turn that off in Settings.
+Not there yet: video previews while swiping, the command bar, split view, peek, the mini player, the Google account ladder, focus mode, and Peak's own encrypted passwords and backup. WebView2 saves passwords instead, and you can turn that off in Settings.
 
 It is tested by a script on a Windows machine at GitHub (`wintest/`), which also takes screenshots. No one has used it daily yet.
+
+## New in 5.8
+
+**Swipes that know what you're looking at**, with two fingers on the trackpad. A label shows what will happen while you swipe, so you can stop.
+
+- **Next one.** Open something from a list, then swipe forward for the next item. Works with results from Google, Bing, DuckDuckGo, Brave and Google Scholar, posts on Reddit and Hacker News, products on Amazon and Flipkart, papers on arXiv, questions on Stack Overflow, and issues on GitHub.
+- **Back to the list.** Swipe back. With ⌘ held down (Ctrl on Windows), the tab closes too.
+- **Next page.** On the list itself, or on any article, comic or manual split into pages, swipe forward for the next page.
+- Maps, wide tables and rows of pictures keep their own sideways scrolling.
+- **On Windows**, swipes now also go back and forward, and move through YouTube videos: back for the home page, forward for the next video, **Space** to play it instead of the other one, and **Ctrl** with a swipe back to close it.
+- Turn it off in **Settings > Websites > Smart swipes**. These sites change now and then, and a list stops being recognised until Peak is updated.
 
 ## New in 5.7
 

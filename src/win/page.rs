@@ -81,8 +81,9 @@ impl App {
             scheme.set_treat_as_secure(true);
             scheme.set_has_authority_component(true);
             options.set_scheme_registrations(vec![Some(scheme.into())]);
-            // Videos may start by themselves. Peak decides which one is heard.
-            options.set_additional_browser_arguments("--autoplay-policy=no-user-gesture-required".into());
+            // Videos may start by themselves. Peak decides which one is heard. Swipes on
+            // the touchpad are Peak's own, see swipe.js, and would count twice.
+            options.set_additional_browser_arguments("--autoplay-policy=no-user-gesture-required --disable-features=TouchpadOverscrollHistoryNavigation".into());
         }
         let options: ICoreWebView2EnvironmentOptions = options.into();
         let data = HSTRING::from(self.file("WebView2").as_os_str());
@@ -368,9 +369,11 @@ impl App {
         }
         let host = core::site(url).unwrap_or_default();
         let (clean, light, stack, splash) = self.st(|s| (s.settings.clean_links, s.settings.light_video, s.settings.stack, s.settings.splash));
-        if by_hand && stack && !asked && !again && core::light_video(url).is_none() {
+        // One that only leads on does so in its own tab.
+        let leading = core::leads_away(&here) || core::leads_away(&source);
+        if by_hand && stack && !asked && !again && !leading && core::light_video(url).is_none() {
             // A link to another website opens under this tab.
-            if core::site(&source).is_some_and(|now| !core::same_site(&now, &host)) {
+            if core::site(&source).is_some_and(|now| !core::same_site(&now, &host) || core::leads_away(url)) {
                 let url = core::clean_link(url).unwrap_or(url.to_string());
                 self.later(move |app| app.open_under(id, &url, false));
                 return false;
@@ -439,7 +442,7 @@ impl App {
             if !title.is_empty() && !url.contains(title.trim_end_matches('/')) {
                 t.title = title;
             }
-            if !t.loading && !t.private && core::is_web(&url) {
+            if !t.loading && !t.private && core::is_web(&url) && !core::leads_away(&url) {
                 core::add_history(&mut s.history, &core::lasting(&url), &t.title);
                 s.history_changed = true;
             }
@@ -583,6 +586,7 @@ impl App {
             (true, include_str!("../../assets/zap.js")),
             (true, include_str!("../../assets/loading.js")),
             (true, include_str!("../../assets/notes.js")),
+            (s.swipes, include_str!("../../assets/swipe.js")),
             (s.sponsors, include_str!("../../assets/sponsor.js")),
             (s.page_memory, include_str!("../../assets/remember.js")),
             (s.light_video, include_str!("../../assets/youtube-light.js")),
@@ -637,7 +641,7 @@ impl App {
 
     /// Something a page script reports. Pages could fake these, so nothing here
     /// does more than change how that page is treated.
-    fn page_says(&self, id: u64, body: &str) {
+    fn page_says(&'static self, id: u64, body: &str) {
         let (kind, rest) = body.split_once('|').unwrap_or((body, ""));
         let Some((url, title, private)) = self.st(|s| s.tab(id).map(|t| (t.url.clone(), t.title.clone(), t.private))) else { return };
         let active = self.st(|s| s.active == id);
@@ -656,6 +660,11 @@ impl App {
                     t.cover = t.cover.filter(|_| active);
                 }
             }),
+            "trail" | "swipe?" | "swipe" if active => self.swipe(id, url, kind, rest),
+            "held" if active && core::is_video(&url) && self.st(|s| s.settings.swipes) => {
+                self.eval(id, "globalThis.peakWaiting=true");
+                self.say("Space plays this one instead");
+            }
             "held" if active => self.say("Another tab is playing. Press play to hear both"),
             "ended" => self.st(|s| {
                 // Wait a little before the next one: a playlist goes on by itself.
@@ -742,6 +751,103 @@ impl App {
                 });
             }
             "skipped" if active => self.say(&format!("Skipped {} seconds of sponsor", rest.parse::<u32>().unwrap_or(0))),
+            _ => {}
+        }
+    }
+
+    /// What swipe.js reports: clicks in a list, and swipes. On a YouTube stack they
+    /// move through the videos.
+    fn swipe(&'static self, id: u64, url: String, kind: &str, rest: &str) {
+        if kind == "trail" {
+            let clicked = core::Trail::parse(rest).map(|trail| core::Clicked { when: Instant::now(), tab: id, page: url, trail });
+            self.st(|s| s.clicked = clicked);
+            return;
+        }
+        let parent = self.st(|s| {
+            let t = s.tab(id)?;
+            let p = t.opener.or(t.parent)?;
+            s.tab(p).map(|t| t.id)
+        });
+        let stack = self.st(|s| {
+            let first = s.tab(id)?.stack();
+            s.tab(first).filter(|t| youtube(&t.url))?;
+            Some(s.tabs.iter().filter(|t| t.stack() == first).map(|t| (t.id, t.audible())).collect::<Vec<_>>())
+        });
+        let stack = stack.filter(|l| l.len() > 1 && (l[0].0 == id || core::is_video(&url)));
+        let (back, forward) = self.web(id).map_or((false, false), |w| unsafe { (flag(|b| w.view.CanGoBack(b)), flag(|b| w.view.CanGoForward(b))) });
+        if kind == "swipe?" {
+            let ahead = if self.st(|s| core::coasting(&s.swiped)) {
+                core::Ahead::default()
+            } else if let Some(l) = &stack {
+                let home = l[0].0 == id;
+                core::Ahead {
+                    up: if home { back.then(|| "Back".into()) } else { Some("YouTube home".into()) },
+                    next: core::swipe_to(l, id, true).map(|_| if home { "To the video" } else { "Next video" }.into()),
+                    close: !home,
+                    ..Default::default()
+                }
+            } else {
+                self.st(|s| {
+                    let moved = s.clicked.as_ref().is_some_and(|c| c.tab == id && c.page != url);
+                    let trail = if moved { s.clicked.take().map(|c| c.trail) } else { None };
+                    let Some(t) = s.tab(id) else { return Default::default() };
+                    t.trail = trail.or(t.trail.take());
+                    core::swipe_ahead(&core::Around { trail: t.trail.as_ref(), url: &url, list: rest == "1", back, forward, parent: parent.is_some(), system: false })
+                })
+            };
+            self.eval(id, &format!("globalThis.peakSwipe&&peakSwipe({})", core::json(&ahead)));
+            return;
+        }
+        self.st(|s| s.swiped = Some(Instant::now()));
+        if rest == "play" {
+            let others: Vec<u64> = self.st(|s| {
+                let loud = s.tabs.iter_mut().filter(|t| t.id != id && t.heard);
+                loud.map(|t| {
+                    t.heard = false;
+                    t.id
+                }).collect()
+            });
+            for o in others {
+                self.eval(o, "globalThis.peakHold&&peakHold()");
+            }
+            self.sound_changed(false);
+            self.eval(id, "globalThis.peakBusy=false;document.querySelector('video')?.play()");
+            return;
+        }
+        if rest == "close" {
+            // Away first, so that closing doesn't wake the next one on the way.
+            let to = stack.as_ref().map(|l| l[0].0).filter(|h| *h != id).or(parent);
+            return self.later(move |a| {
+                if let Some(to) = to {
+                    a.select(to);
+                }
+                a.close(id);
+            });
+        }
+        if let Some(to) = stack.as_ref().and_then(|l| core::swipe_to(l, id, rest == "next")) {
+            return self.later(move |a| a.select(to));
+        }
+        match rest {
+            "next" if forward => self.back(false),
+            "next" => {
+                let Some((to, line)) = self.st(|s| s.tab(id)?.trail.as_mut()?.step()) else { return };
+                let light = self.st(|s| s.settings.light_video);
+                match core::light_video(&to).filter(|_| light) {
+                    Some(player) => self.later(move |a| a.go(id, &player)),
+                    None => {
+                        // In place of this item, so that going back leads to the list.
+                        self.st(|s| s.tab(id).map(|t| t.url = to.clone()));
+                        self.eval(id, &format!("location.replace({})", core::json(&to)));
+                    }
+                }
+                self.say(&line);
+            }
+            "back" if back => self.back(true),
+            "back" => {
+                if let Some(p) = parent {
+                    self.later(move |a| a.select(p));
+                }
+            }
             _ => {}
         }
     }

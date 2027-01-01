@@ -70,6 +70,8 @@ struct Tab {
     login: Option<(Retained<WKFrameInfo>, String)>,
     /// The last link that had its tracking removed, so a site that adds it back can't cause a loop.
     cleaned: String,
+    /// The list it was opened from, for swiping on to the next item.
+    trail: Option<core::Trail>,
     loading: bool,
     /// The website on display. Empty until the first page is there.
     on: String,
@@ -98,6 +100,10 @@ struct State {
     session_saved: u64,
     /// Settings that page scripts use have changed.
     scripts_stale: bool,
+    /// The last click on an item of a list.
+    clicked: Option<core::Clicked>,
+    /// When a swipe last led somewhere.
+    swiped: Option<Instant>,
     tabs: Vec<Tab>,
     active: u64,
     next_id: u64,
@@ -997,6 +1003,9 @@ define_class!(
                 self.fetch_icon(&web, href);
                 return;
             }
+            if self.swipe_message(&web, &body) {
+                return;
+            }
             let parts: Vec<&str> = body.split('|').collect();
             match parts[..] {
                 ["dark", _, kind @ ("own" | "theme" | "filter")] => self.remember_dark(&web, kind),
@@ -1350,6 +1359,7 @@ define_class!(
         fn addressEntered(&self, _s: Option<&AnyObject>) {
             let text = self.ui().address.stringValue().to_string();
             let url = core::resolve(&text, self.st(|s| s.settings.google));
+            self.active_tab(|t| t.trail = None);
             let id = self.st(|s| {
                 s.typed_len = 0;
                 s.active
@@ -2057,6 +2067,7 @@ impl Delegate {
                 laddered: false,
                 login: None,
                 cleaned: String::new(),
+                trail: core::trail_for_new(&s.clicked, url),
                 loading: false,
                 on: String::new(),
                 again: false,
@@ -2787,7 +2798,7 @@ impl Delegate {
                 }
                 let outside = clicked && target.is_some() && core::is_web(&url) && core::light_video(&url).is_none();
                 if outside && !peeking && self.st(|s| s.settings.stack) {
-                    if core::site(&here).is_some_and(|now| !core::same_site(&now, &host)) {
+                    if core::site(&here).is_some_and(|now| !core::same_site(&now, &host) || core::leads_away(&url)) {
                         return (P::Cancel, After::Under(core::clean_link(&url).unwrap_or(url)));
                     }
                 }
@@ -3192,6 +3203,9 @@ impl Delegate {
         }
         let (sponsors, memory) = self.st(|s| (s.settings.sponsors, s.settings.page_memory));
         list.push((include_str!("../assets/loading.js").into(), true, false));
+        if self.st(|s| s.settings.swipes) {
+            list.push((include_str!("../assets/swipe.js").into(), true, false));
+        }
         list.push((include_str!("../assets/login.js").into(), false, false));
         list.push((include_str!("../assets/notes.js").into(), true, false));
         if sponsors {
@@ -3856,6 +3870,10 @@ impl Delegate {
                 self.install_scripts();
             }
             "splash" => self.change(|s| s.splash = !s.splash),
+            "swipes" => {
+                self.change(|s| s.swipes = !s.swipes);
+                self.install_scripts();
+            }
             "logins" => self.change(|s| s.save_logins = !s.save_logins),
             "saver" => {
                 self.change(|s| s.saver = n.min(100) as u32);

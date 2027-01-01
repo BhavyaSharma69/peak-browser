@@ -107,6 +107,27 @@ impl App {
                     mouse(up);
                 }
             }
+            "swipe" => {
+                let by: i32 = rest.parse().unwrap_or(30);
+                std::thread::spawn(move || {
+                    for _ in 0..16 {
+                        let mi = MOUSEINPUT { dwFlags: MOUSEEVENTF_HWHEEL, mouseData: by as u32, ..Default::default() };
+                        unsafe { SendInput(&[INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi } }], size_of::<INPUT>() as i32) };
+                        std::thread::sleep(std::time::Duration::from_millis(12));
+                    }
+                });
+            }
+            // Clicks the middle of the first thing that a selector finds.
+            "on" => {
+                let js = format!("(()=>{{const e=document.querySelector({});e.scrollIntoView({{block:'center'}});const r=e.getBoundingClientRect();return Math.round(r.x+Math.min(40,r.width/2))+' '+Math.round(r.y+r.height/2)}})()", core::json(&rest));
+                let id = self.st(|s| s.active);
+                self.ask_page(id, &js, |a, r| {
+                    let at = page::from_json(&r).unwrap_or_default();
+                    let (x, y) = at.split_once(' ').unwrap_or(("0", "0"));
+                    let line = format!("click {x} {}", y.parse::<f64>().unwrap_or(0.0) + look::height(false));
+                    a.later(move |a| a.drive(&line));
+                });
+            }
             "down" => mouse(MOUSEEVENTF_LEFTDOWN),
             "up" => mouse(MOUSEEVENTF_LEFTUP),
             "key" => key(rest),

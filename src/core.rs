@@ -53,6 +53,8 @@ pub struct Settings {
     /// 0: built-in block list only, 1: normal, 2: big.
     pub lists: u8,
     pub sponsors: bool,
+    /// Swipes through lists, such as search results.
+    pub swipes: bool,
     /// Remember the words of pages for searching.
     pub page_memory: bool,
     /// Battery saver starts at this charge. 0 is never.
@@ -107,6 +109,7 @@ impl Default for Settings {
             motion: true,
             splash: true,
             sponsors: true,
+            swipes: true,
             page_memory: true,
             saver: 20,
             save_logins: true,
@@ -489,6 +492,112 @@ pub fn swipe_account(stack: &[(u64, bool)], now: u64, forward: bool) -> Option<u
     let at = stack.iter().position(|t| t.0 == now)?;
     let to = if forward { stack[(at + 1) % stack.len()].0 } else { stack[0].0 };
     Some(to).filter(|id| *id != now)
+}
+
+/// An address that only leads on to another website, as search engines use for
+/// their results. It looks like the same site, but isn't.
+pub fn leads_away(url: &str) -> bool {
+    let Some(host) = site(url) else { return false };
+    let path = url.split(['?', '#']).next().and_then(|u| u.split_once("://")).and_then(|u| u.1.split_once('/')).map_or("", |p| p.1);
+    match main_word(&host) {
+        "google" => host.starts_with("google.") && ["goto", "url"].contains(&path),
+        "brave" => path.starts_with("go/"),
+        "bing" => path.starts_with("ck/"),
+        "duckduckgo" => path == "l/" || path == "y.js",
+        "youtube" => path == "redirect",
+        _ => false,
+    }
+}
+
+/// The list that a page was opened from, such as search results, and the place in it.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+pub struct Trail {
+    pub urls: Vec<String>,
+    pub at: usize,
+    /// What the items are: results, posts, products.
+    pub what: String,
+}
+
+impl Trail {
+    /// Checks what a page sends. Pages could make this up, so only web addresses count.
+    pub fn parse(json: &str) -> Option<Trail> {
+        let t: Trail = serde_json::from_str(json).ok()?;
+        let words = ["result", "post", "story", "product", "paper", "question", "item"];
+        let ok = t.at < t.urls.len() && t.urls.len() <= 100 && t.urls.iter().all(|u| is_web(u) && u.len() < 4000) && words.contains(&&*t.what);
+        ok.then_some(t)
+    }
+    /// True while the item itself is open, and not a page further on from it.
+    fn is_here(&self, url: &str) -> bool {
+        let short = |u: &str| lasting(u).split(['?', '#']).next().unwrap_or("").trim_end_matches('/').to_string();
+        self.urls.get(self.at).is_some_and(|u| short(u) == short(url))
+    }
+    /// Goes on to the next item. Gives its address and a line that says where you are.
+    pub fn step(&mut self) -> Option<(String, String)> {
+        let url = self.urls.get(self.at + 1)?;
+        let url = clean_link(url).unwrap_or(url.clone());
+        self.at += 1;
+        let mut what = self.what.clone();
+        what[..1].make_ascii_uppercase();
+        Some((url, format!("{what} {} of {}", self.at + 1, self.urls.len())))
+    }
+}
+
+/// A click on an item of a list: when, in which tab, on which page.
+pub struct Clicked {
+    pub when: std::time::Instant,
+    pub tab: u64,
+    pub page: String,
+    pub trail: Trail,
+}
+
+/// True if this swipe is only the last one coasting on into the page it led to.
+pub fn coasting(last: &Option<std::time::Instant>) -> bool {
+    last.is_some_and(|t| t.elapsed().as_millis() < 800)
+}
+
+/// The list that a new tab belongs to, if an item was clicked just now.
+pub fn trail_for_new(clicked: &Option<Clicked>, url: &str) -> Option<Trail> {
+    clicked.as_ref().filter(|c| is_web(url) && c.when.elapsed().as_secs() < 3).map(|c| c.trail.clone())
+}
+
+/// What a page needs to know when a swipe begins on it.
+#[derive(Default)]
+pub struct Around<'a> {
+    pub trail: Option<&'a Trail>,
+    pub url: &'a str,
+    /// The page is a list itself.
+    pub list: bool,
+    pub back: bool,
+    pub forward: bool,
+    /// There is a tab that this one was opened from.
+    pub parent: bool,
+    /// The system already turns swipes into back and forward, as on a Mac.
+    pub system: bool,
+}
+
+#[derive(Debug, Default, PartialEq, Serialize)]
+pub struct Ahead {
+    pub next: Option<String>,
+    pub up: Option<String>,
+    /// The page may go to its own next page.
+    pub own: bool,
+    pub close: bool,
+}
+
+pub fn swipe_ahead(a: &Around) -> Ahead {
+    if a.forward {
+        // You came back from there, so forward means that.
+        let up = (a.back && !a.system).then(|| "Back".to_string());
+        return Ahead { next: (!a.system).then(|| "Forward".into()), up, ..Ahead::default() };
+    }
+    let trail = a.trail.filter(|t| t.is_here(a.url) || !a.list);
+    let next = trail.filter(|t| t.at + 1 < t.urls.len()).map(|t| format!("Next {}", t.what));
+    let up = if a.back {
+        (!a.system).then(|| "Back".to_string())
+    } else {
+        a.parent.then(|| if trail.is_some() { "Back to the list".into() } else { "Back to the first tab".into() })
+    };
+    Ahead { own: trail.is_none(), close: a.parent && !a.back, next, up }
 }
 
 /// A list of mails, such as #inbox, and not one mail, such as #inbox/FMfcgz….
@@ -1193,6 +1302,7 @@ fn settings_page(s: &Settings, f: &Facts) -> String {
         crate::start::chooser(s, f.dark),
         "<h2>Websites</h2><div class=card>".into(),
         switch("Dark websites", "Uses a site's own dark theme when it has one, and recolours the rest.", "dark", s.dark),
+        switch("Smart swipes", "Two fingers on the trackpad: on to the next result, post or product, and back to the list. Also to the next page of a list or article.", "swipes", s.swipes),
         switch("Loading screens", "Covers a new site with a small drawing until it is ready, so it doesn't flash.", "splash", s.splash),
         switch("Lite mode", "No images, web fonts or autoplay. Good for slow Wi-Fi.", "lite", s.lite),
         "</div><h2>Memory</h2><div class=card>".into(),
@@ -1387,6 +1497,41 @@ pub fn picture_type(b: &[u8]) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leads() {
+        for u in ["https://www.google.com/goto?url=CAE", "https://www.google.co.in/url?q=x", "https://search.brave.com/go/v1#Ae", "https://www.bing.com/ck/a?x", "https://duckduckgo.com/l/?uddg=x"] {
+            assert!(leads_away(u), "{u}");
+        }
+        for u in ["https://www.google.com/search?q=goto", "https://mail.google.com/url", "https://search.brave.com/search?q=go/", "https://a.com/goto", "https://www.youtube.com/watch?v=1", "peak://start"] {
+            assert!(!leads_away(u), "{u}");
+        }
+    }
+
+    #[test]
+    fn swipes_through_lists() {
+        let mut t = Trail::parse(r#"{"urls":["https://a.com/x?utm_source=g","https://b.com/","https://c.com/y"],"at":0,"what":"result"}"#).unwrap();
+        for bad in [r#"{"urls":["peak://history","https://b.com/"],"at":0,"what":"result"}"#, r#"{"urls":["https://b.com/"],"at":1,"what":"result"}"#, r#"{"urls":["https://b.com/"],"at":0,"what":"bank login"}"#, "", "{}"] {
+            assert_eq!(Trail::parse(bad), None, "{bad}");
+        }
+        let around = |t: &Trail, url: &str, list, back, forward| swipe_ahead(&Around { trail: Some(t), url, list, back, forward, parent: true, system: true });
+        // In a new tab: on to the next, and back to the list.
+        let a = around(&t, "https://a.com/x", false, false, false);
+        assert_eq!((a.next.as_deref(), a.up.as_deref(), a.own, a.close), (Some("Next result"), Some("Back to the list"), false, true));
+        // A page further on from the item still belongs to the list. Another list doesn't.
+        assert!(around(&t, "https://a.com/z", false, true, false).next.is_some());
+        assert!(around(&t, "https://a.com/z", true, true, false).own);
+        // macOS does back and forward itself. Windows leaves it to Peak.
+        assert_eq!(around(&t, "https://a.com/x", false, true, true), Ahead::default());
+        let w = swipe_ahead(&Around { back: true, forward: true, ..Around::default() });
+        assert_eq!((w.next.as_deref(), w.up.as_deref()), (Some("Forward"), Some("Back")));
+        assert_eq!(t.step(), Some(("https://b.com/".into(), "Result 2 of 3".into())));
+        assert_eq!(t.step().unwrap().1, "Result 3 of 3");
+        assert_eq!(t.step(), None);
+        assert_eq!(around(&t, "https://c.com/y", false, false, false).next, None);
+        // A page without a list may go to its own next page.
+        assert!(swipe_ahead(&Around { url: "https://docs.org/1", ..Around::default() }).own);
+    }
 
     fn p(url: &str) -> Page {
         Page { time: 0, ..Page::new(url, "T") }

@@ -71,17 +71,32 @@ fn steps(win: bool) -> Vec<Step> {
             ),
         },
     ];
+    let lists = Step {
+        title: "Swipe through search results",
+        text: if win {
+            "Open a result, then slide two fingers to the left on the touchpad for the next one. Slide to the right to get back to the list."
+        } else {
+            "Open a result, then slide two fingers to the left for the next one. Slide to the right to get back to the list."
+        },
+        also: "Works with Google, Reddit, Amazon, Hacker News, arXiv and more. On a list or a long article, it goes to the next page.",
+        demo: window(
+            "<span class=on><i></i>Search<em>1</em></span><span><i></i>Notes</span>",
+            &format!("<div class=ln>{LINES}</div><div class=\"ln m-in\"><u class=a style=\"height:15px\"></u><u></u><u></u><u></u><u></u></div><div class=\"tag m-late\" style=\"top:auto!important;bottom:14px!important\">Result 2 of 10</div>"),
+            &pad("m-left"),
+        ),
+    };
     if win {
         list.push(Step {
             title: "Close videos one at a time",
             text: "The × on the YouTube tab closes one video, and the ones you have watched go first. Ctrl-click the × to close them all.",
-            also: "Point at the YouTube tab to pick any video. Ctrl+Alt+N plays the next one in the queue.",
+            also: "On a touchpad, swipe back for the YouTube home page and forward for the next video. Space plays it instead of the other. Ctrl and swipe back closes it.",
             demo: window(
                 "<span class=\"yt on\" style=\"width:64%\"><i></i>YouTube<em style=\"right:38px\">3</em><em class=m-less style=\"right:38px\">2</em><svg viewBox=\"0 0 10 10\" style=\"position:absolute;right:14px;top:10px;width:10px;stroke:var(--fg)\"><path d=\"M1 1l8 8M9 1 1 9\"/></svg></span>",
                 HOME,
                 &format!("<div class=\"step yt\" style=\"top:40px\"><i></i>Next video</div><div class=\"step yt\" style=\"top:74px;left:28px\"><i></i>And another</div><div class=\"step yt m-drop\" style=\"top:108px;left:40px;color:var(--dim)\"><i></i>Watched</div>{}", cursor("m-to-x")),
             ),
         });
+        list.push(lists);
         return list;
     }
     list.push(Step {
@@ -110,6 +125,7 @@ fn steps(win: bool) -> Vec<Step> {
             &format!("<div class=\"key l m-hold\">⌘</div>{}", pad("m-right")),
         ),
     });
+    list.push(lists);
     list
 }
 
@@ -137,8 +153,7 @@ mod tests {
         for win in [false, true] {
             let p = super::page("", win);
             assert!(!p.contains("<script"));
-            // No swipes where there are none, and no way to get stuck.
-            assert_eq!(p.contains("two fingers"), !win);
+            assert_eq!(p.contains("touchpad"), win);
             assert!(p.contains("Start browsing") && p.contains("Skip the tour"));
             for i in 1..=super::steps(win).len() {
                 assert!(p.contains(&format!("id=s{i} ")) && p.contains(&format!("<section class=p{i}>")));

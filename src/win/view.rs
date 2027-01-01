@@ -561,6 +561,7 @@ impl App {
             return;
         }
         let (url, id) = self.st(|s| (if typed.starts_with("peak://") { typed.to_string() } else { core::resolve(typed, s.settings.google) }, s.active));
+        self.st(|s| s.tab(id).map(|t| t.trail = None));
         self.go(id, &url);
         self.focus_page();
     }

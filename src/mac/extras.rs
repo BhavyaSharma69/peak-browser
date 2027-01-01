@@ -642,6 +642,64 @@ impl Delegate {
         })
     }
 
+    /// What swipe.js reports: clicks in a list, and swipes on any page that
+    /// isn't in a YouTube or Google account stack.
+    pub(super) fn swipe_message(&self, web: &WKWebView, body: &str) -> bool {
+        let Some((kind, rest)) = body.split_once('|').filter(|b| ["trail", "swipe?", "swipe"].contains(&b.0)) else { return false };
+        let Some(id) = self.tab_by_web(web, |t| t.id).filter(|id| self.st(|s| s.active == *id)) else { return true };
+        let url = web_url(web);
+        if kind == "trail" {
+            let clicked = core::Trail::parse(rest).map(|trail| core::Clicked { when: Instant::now(), tab: id, page: url, trail });
+            self.st(|s| s.clicked = clicked);
+            return true;
+        }
+        let parent = self.st(|s| {
+            let t = s.tabs.iter().find(|t| t.id == id)?;
+            t.opener.or(t.parent).filter(|p| s.tabs.iter().any(|t| t.id == *p))
+        });
+        match (kind, rest) {
+            ("swipe?", list) => {
+                // These stacks have swipes of their own, see `scrolled`.
+                let taken = self.youtube_stack(id).is_some_and(|l| l.len() > 1) || self.account_stack(id).is_some_and(|l| l.len() > 1);
+                let (back, forward) = unsafe { (web.canGoBack(), web.canGoForward()) };
+                let ahead = self.st(|s| {
+                    let moved = s.clicked.as_ref().is_some_and(|c| c.tab == id && c.page != url);
+                    let trail = if moved { s.clicked.take().map(|c| c.trail) } else { None };
+                    let t = s.tabs.iter_mut().find(|t| t.id == id)?;
+                    t.trail = trail.or(t.trail.take());
+                    let around = core::Around { trail: t.trail.as_ref(), url: &url, list: list == "1", back, forward, parent: parent.is_some(), system: true };
+                    Some(core::swipe_ahead(&around)).filter(|_| !taken && !core::coasting(&s.swiped))
+                });
+                let js = format!("globalThis.peakSwipe&&peakSwipe({})", core::json(&ahead.unwrap_or_default()));
+                self.eval(web, &js, None);
+            }
+            (_, "next") => {
+                self.st(|s| s.swiped = Some(Instant::now()));
+                let Some((to, line)) = self.tab_by_web(web, |t| t.trail.as_mut().and_then(core::Trail::step)).flatten() else { return true };
+                let light = self.st(|s| s.settings.light_video);
+                match core::light_video(&to).filter(|_| light) {
+                    Some(player) => self.go(id, &player),
+                    None => {
+                        // In place of this item, so that going back leads to the list.
+                        self.tab_by_web(web, |t| t.url = to.clone());
+                        self.eval(web, &format!("location.replace({})", core::json(&to)), None);
+                    }
+                }
+                self.say(&line);
+            }
+            (_, way @ ("back" | "close")) => {
+                let Some(parent) = parent else { return true };
+                self.st(|s| s.swiped = Some(Instant::now()));
+                self.select(parent);
+                if way == "close" {
+                    self.close(id);
+                }
+            }
+            _ => {}
+        }
+        true
+    }
+
     /// The tabs of your Google accounts for the app in this tab, such as Gmail.
     /// Other links in the same stack are left out.
     fn account_stack(&self, of: u64) -> Option<Vec<(u64, bool)>> {
