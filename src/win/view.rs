@@ -44,6 +44,10 @@ fn fill(dc: HDC, r: RECT, color: u32) {
 
 impl App {
     pub(super) fn scale(&self) -> f64 {
+        #[cfg(feature = "drive")]
+        if let Some(s) = std::env::var("PEAK_SCALE").ok().and_then(|s| s.parse().ok()) {
+            return s;
+        }
         f64::from(unsafe { GetDpiForWindow(self.window) }.max(96)) / 96.0
     }
     /// The inside of the window, in the units of the design.

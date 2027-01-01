@@ -23,7 +23,7 @@ js location.href='peak://history/'
 wait 1500
 state
 js (()=>{const r=document.querySelector('#a').getBoundingClientRect();return [r.x,r.y]})()
-click 60 181
+click 50 173
 wait 3000
 state
 shot 05-stack
@@ -37,7 +37,7 @@ key ctrl+1
 wait 1000
 js document.querySelector('#i').focus()
 move 600 500
-middle 60 261
+middle 50 213
 wait 2500
 state
 shot 07-behind
@@ -160,7 +160,7 @@ key ctrl+shift+T
 wait 500
 go http://localhost:8123/
 wait 2500
-click 60 221
+click 50 252
 wait 2000
 state
 click -700 52

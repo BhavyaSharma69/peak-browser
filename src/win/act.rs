@@ -178,7 +178,10 @@ impl App {
             let mut p = POINT::default();
             let _ = GetCursorPos(&mut p);
             let _ = SetForegroundWindow(self.window);
-            let n = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, None, self.window, None).0;
+            let mut r = RECT::default();
+            let _ = GetWindowRect(self.window, &mut r);
+            let side = if p.x > (r.left + r.right) / 2 { TPM_RIGHTALIGN } else { TPM_LEFTALIGN };
+            let n = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | side, p.x, p.y, None, self.window, None).0;
             let _ = DestroyMenu(m);
             if let Some(a) = (n as usize).checked_sub(1).and_then(|n| ACTIONS.get(n)) {
                 self.later(|app| app.act(a.0));

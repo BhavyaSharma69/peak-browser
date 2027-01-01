@@ -908,6 +908,10 @@ impl App {
     }
 
     fn fetch_icon(&'static self, id: u64, view: &ICoreWebView2_15) {
+        // Without an icon of its own, a site keeps its letter.
+        if text(|p| unsafe { view.FaviconUri(p) }).is_empty() {
+            return;
+        }
         let Some(site) = self.st(|s| s.tab(id).filter(|t| !t.private).and_then(|t| core::site(&core::lasting(&t.url)))) else { return };
         let got = GetFaviconCompletedHandler::create(Box::new(move |_, data| {
             let bytes = data.map(|s| read_stream(&s)).unwrap_or_default();

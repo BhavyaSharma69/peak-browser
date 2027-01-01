@@ -1,0 +1,86 @@
+size 1240 760
+front
+wait 5000
+state
+open http://localhost:8123/
+wait 2500
+click 50 173
+wait 2500
+state
+shot 50-cross
+key ctrl+w
+wait 800
+state
+middle 50 213
+wait 2500
+middle 50 332
+wait 4000
+middle 50 252
+wait 2500
+state
+shot 51-stack
+js getSelection().selectAllChildren(document.querySelector('#w'))
+act Highlight selected text
+wait 800
+state
+shot 52-marked
+click 50 292
+wait 1500
+state
+move 300 15
+wait 900
+shot 53-stairs
+click 50 372
+wait 2500
+state
+shot 54-popup
+key alt+f4
+wait 1500
+state
+act Play next in queue
+wait 6000
+state
+shot 55-next
+key ctrl+1
+wait 800
+keydown
+move 300 15
+wait 500
+key ctrl+shift+Y
+keyup
+wait 500
+act Notes
+wait 2000
+shot 56-notes
+act History
+wait 2000
+shot 57-history
+act Climb, an offline game
+wait 2500
+shot 58-climb
+act Reading list
+wait 1500
+shot 59-reading
+act Close other tabs
+wait 1000
+state
+key ctrl+shift+T
+wait 2500
+state
+click -24 52
+wait 900
+shot 60-menu
+key esc
+wait 300
+go http://localhost:8123/
+wait 2000
+js document.querySelector('#i').focus()
+type words I am writing
+wait 1500
+state
+js document.querySelector('#i').value
+act Pin tab
+wait 800
+shot 61-pinned
+state
+quit
