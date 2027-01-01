@@ -14,6 +14,51 @@
   });
   const mark = (buttons, on, attr) => buttons.forEach(b => { b.setAttribute(attr, b === on); b.tabIndex = b === on ? 0 : -1; });
 
+  // ---- the dive
+  const dive = $('.dive'), { host, fold, count } = window.falcon, steps = $$('.step'), wind = $('.wind'), name = $('.tab-name');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  for (let i = 0; i < 16; i++) {
+    const s = document.createElement('i');
+    s.style.cssText = `left:${(i * 61.8) % 100}%;animation-delay:${-(i * .37) % .7}s;animation-duration:${.5 + (i * .23) % .5}s`;
+    wind.append(s);
+  }
+  const span = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+  let due = false;
+  const draw = () => {
+    due = false;
+    if (calm.matches) return;
+    const far = dive.offsetHeight - innerHeight, p = span(scrollY, 0, far), drop = span(p, .76, 1);
+    fold(span(p, .3, .7));
+    const awake = count();
+    $$('.count').forEach(c => { c.textContent = awake; });
+    const at = p < .1 ? 0 : p < .3 ? 1 : p < .74 ? 2 : 3;
+    steps.forEach((s, i) => s.classList.toggle('now', i === at));
+    host.style.transform = `translateY(${(drop ** 2.2 * 130).toFixed(2)}vh) scaleY(${1 + drop * .12})`;
+    wind.style.opacity = span(p, .6, .8) * (1 - span(p, .94, 1));
+  };
+  const ask = () => { if (!due) { due = true; requestAnimationFrame(draw); } };
+  const still = () => {
+    root.classList.toggle('still', calm.matches);
+    if (calm.matches) { fold(0); host.style.transform = ''; $$('.count').forEach((c, i) => { c.textContent = i ? 3 : 47; }); } else ask();
+  };
+  calm.addEventListener('change', still);
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('resize', ask);
+  still();
+  new IntersectionObserver(es => dive.classList.toggle('on', es[0].isIntersecting)).observe(dive);
+  // Every feather is somebody's tab.
+  const tell47 = e => {
+    const f = e.target.closest?.('.fa-feather');
+    name.classList.toggle('show', !!f);
+    if (!f) return;
+    name.textContent = f.dataset.tab;
+    name.style.transform = `translate(${Math.min(Math.max(8, e.clientX + 14), innerWidth - name.offsetWidth - 8)}px,${Math.max(8, e.clientY - 44)}px)`;
+  };
+  dive.addEventListener('pointermove', tell47);
+  dive.addEventListener('pointerdown', tell47);
+  dive.addEventListener('pointerleave', () => name.classList.remove('show'));
+  addEventListener('scroll', () => name.classList.remove('show'), { passive: true });
+
   // ---- themes
   const themes = [
     ['standard', 'Standard', 'Mountains that follow the time of day. It is night here, always.'],
@@ -33,12 +78,11 @@
     frame.contentWindow.location.replace(new URL(`demo/${key}.html`, location.href));
     $('.bar').src = `demo/${key}.svg`;
   };
+  let worn = 'standard';
   const wear = b => {
-    root.dataset.theme = b.value;
+    worn = b.value;
     $('.about').textContent = b.title;
-    $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--sky').trim();
     mark($$('button', group), b, 'aria-checked');
-    group.style.setProperty('--mark', getComputedStyle(root).getPropertyValue('--action'));
     load(b.value);
   };
   for (const [key, name, about] of themes) {
@@ -53,7 +97,7 @@
   wear(group.firstChild);
   const fit = () => view.style.setProperty('--k', view.clientWidth / 1180);
   new ResizeObserver(fit).observe(view);
-  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { near = true; o.disconnect(); load(root.dataset.theme); } }, { rootMargin: '600px' }).observe(view);
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { near = true; o.disconnect(); load(worn); } }, { rootMargin: '600px' }).observe(view);
 
   // ---- YouTube
   const moves = $('.moves'), demos = $$('.demo .win');
@@ -98,7 +142,7 @@
   tabs.forEach(b => b.addEventListener('click', () => os(b)));
   choose($('.os'), os);
   os(tabs[win ? 1 : 0]);
-  const first = $('.hero .btn.' + (win ? 'win' : 'mac')), other = $('.hero .btn.' + (win ? 'mac' : 'win'));
+  const first = $('.dive .btn.' + (win ? 'win' : 'mac')), other = $('.dive .btn.' + (win ? 'mac' : 'win'));
   first.after(other);
   other.classList.add('other');
 })();

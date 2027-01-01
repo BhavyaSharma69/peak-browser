@@ -1,8 +1,10 @@
 @font-face{font-family:Archivo;src:url(img/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-/* The mountain at night. Each theme repaints the same mountain. */
-:root,[data-theme=standard]{--sky:#0b1b33;--sky-low:#27527a;--far:#31577c;--mid:#1f3f5e;--near:#142c44;--ground:#0e2034;--snow:#e9f2f8;--snow-shade:#a9c4da;
---ink:#eff5fa;--dim:#a9bfd2;--panel:#17334d;--line:#3a5d7c;--action:#ff9d2e;--on-action:#231303;--glow:#ffd98a;--rope:#ff7a59;
---r:1;--head:Archivo,system-ui,sans-serif;--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);color-scheme:dark}
+/* Black, slate and the yellow of a falcon's eye. */
+:root{--sky:#060708;--sky-low:#14181b;--far:#3b4852;--mid:#20272d;--near:#0f1214;--ground:#060708;--snow:#ece7db;--snow-shade:#b7b3a8;
+--ink:#ece7db;--dim:#a0a6aa;--panel:#15191c;--line:#2c3338;--action:#f4b81c;--on-action:#120d00;--glow:#ffd873;
+--r:.35;--head:Archivo,"Arial Narrow",system-ui,sans-serif;--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);color-scheme:dark}
+/* The nine themes, for the small pictures */
+[data-theme=standard]{--sky:#0b1b33;--far:#31577c;--mid:#1f3f5e;--snow:#e9f2f8;--snow-shade:#a9c4da;--glow:#ffd98a}
 [data-theme=basic]{--sky:#1b1c1f;--sky-low:#3b3d42;--far:#44474d;--mid:#33353a;--near:#26282c;--ground:#1b1c1f;--snow:#f1f1f1;--snow-shade:#b9bbbf;--ink:#f3f3f4;--dim:#b4b6bb;--panel:#2b2d31;--line:#54575e;--action:#e8e8ea;--on-action:#1b1c1f;--glow:#ffffff;--rope:#9a9da4}
 [data-theme=antique]{--sky:#2b1d12;--sky-low:#8a5a2c;--far:#7a5430;--mid:#5a3c22;--near:#402a18;--ground:#2c1d11;--snow:#f6e6c4;--snow-shade:#cfae7c;--ink:#f8ecd3;--dim:#d3b88f;--panel:#4a3120;--line:#8a6740;--action:#e0a93f;--on-action:#2b1a08;--glow:#ffd27a;--rope:#c9553d;--r:.35;--head:Baskerville,"Palatino Linotype",Georgia,serif}
 [data-theme=brainfuck]{--sky:#000;--sky-low:#04190b;--far:#0b3a1b;--mid:#07280f;--near:#041a0a;--ground:#020c05;--snow:#7dffab;--snow-shade:#2fae5f;--ink:#c8ffd9;--dim:#6fc68e;--panel:#06200e;--line:#1c6a37;--action:#37ff7c;--on-action:#00210c;--glow:#9dffbf;--rope:#37ff7c;--r:0;--head:Menlo,Consolas,"DejaVu Sans Mono",monospace}

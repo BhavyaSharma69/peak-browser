@@ -22,30 +22,9 @@ def drawn(x):
     x=re.sub(r'<u class=c(\d)></u>',lambda m:f'<u>{art(m[1])}</u>',x)
     return re.sub(r'<div class="(vid [^"]*?)c(\d)([^"]*)">',lambda m:f'<div class="{m[1]}c{m[2]}{m[3]}">{art(m[2])}',x)
 h=h.replace('<!--yt-->',rd(P+'thumbs.html')+''.join(drawn(demo(n)) for n,_,_ in pick)).replace('<!--moves-->',''.join(f'<button type="button" role="radio" value="{i}"><b>{a}</b><span>{b}</span></button>' for i,(_,a,b) in enumerate(pick)))
-for n in ('penguin','scene','naps','swipe'):
+for n in ('falcon','swipe'):
     css+=rd(parts+n+'.css'); js+=rd(parts+n+'.js')+'\n'
-    f=rd(parts+n+'.html')
-    if n=='naps':
-        f=re.sub(r'<h2 class="np-h".*?</h2>\s*(<p class="np-(?:lead|intro|p|sub)".*?</p>)?','',f,flags=re.S).replace('aria-labelledby="np-h"','aria-label="Try it: 47 tabs"')
-    if n!='scene': h=h.replace(f'<!--{n}-->',f)
-def el(f,cls):
-    i=f.find(f'<div class="{cls}'); 
-    if i<0: return ''
-    d=0
-    for m in re.finditer(r'<div\b|</div>',f[i:]):
-        d+=1 if m.group()!='</div>' else -1
-        if d==0: return f[i:i+m.end()]
-s=rd(parts+'scene.html')
-pg=lambda pose,c:f'<div class="{c}"><svg viewBox="0 0 200 220" aria-hidden="true"><use href="#pg-pose-{pose}"/></svg></div>'
-defs=''.join(re.findall(r'<svg[^>]*\bsc-defs\b.*?</svg>',s,flags=re.S))
-h=h.replace('<!--scene:summit-->',defs+el(s,'sc-summit').replace('<div class="sc-perch"></div>','<div class="sc-perch">'+pg('summit','perched')+'</div>'))
-for k,a,b in (('a','ground','near'),('b','near','ground'),('c','ground','near')):
-    r=el(s,f'sc-ridge sc-ridge-{k}'); r=re.sub(r' style="[^"]*"','',r,count=1) if '--from' in r[:300] else r
-    h=h.replace(f'<!--scene:ridge-{k}-->',r.replace('<div ',f'<div style="--from:var(--{a});--to:var(--{b})" ',1))
-for k,a,z in (('top','ground','cave'),('bottom','cave','ground')):
-    r=re.sub(r' style="[^"]*"','',el(s,f'sc-cave sc-cave-{k}'),count=1)
-    h=h.replace(f'<!--scene:cave-{k}-->',r.replace('<div ',f'<div style="--cave:#0b1016;--from:var(--{a});--to:var(--{z})" ',1))
-h=h.replace('<!--scene:camp-->',el(s,'sc-camp').replace('<div class="sc-seat"></div>','<div class="sc-seat">'+pg('camp','seated')+'</div>'))
+    h=h.replace(f'<!--{n}-->',rd(parts+n+'.html'))
 js+=rd(P+'page.js')
 css+=rd(P+'page.css')
 open(OUT+'index.html','w').write(h); open(OUT+'site.css','w').write(css); open(OUT+'site.js','w').write(js)

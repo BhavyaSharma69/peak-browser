@@ -1,0 +1,4 @@
+.falcon svg{display:block;width:100%;height:100%;overflow:visible}
+.fa-vane{stroke:#0a0d10;stroke-width:1.6}.fa-bar{fill:none;stroke:#a9b6bf;stroke-width:3.4;opacity:.2}.fa-quill{fill:none;stroke:#0a0d10;stroke-width:1.3;opacity:.7}
+.fa-covert .fa-bar{opacity:.1}.fa-row1{filter:none}.fa-scales{fill:none;stroke:#26313a;stroke-width:1.6;opacity:.75}.fa-arm{stroke:#0a0d10;stroke-width:1.2}
+.fa-feather .fa-vane{transition:fill-opacity .3s}.fa-feather.asleep .fa-vane{fill-opacity:.62}.fa-feather.stays .fa-vane{fill:var(--action)}.fa-feather.stays .fa-bar{stroke:#0a0d10;opacity:.28}

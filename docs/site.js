@@ -1,334 +1,106 @@
-/* The climber: follows the scroll down its rope and changes pose by section. */
+// The falcon: seen from above, head down, with one feather for each of 47 tabs.
+// fold(0) is gliding with open wings, fold(1) is the dive.
 (() => {
-  const line = document.querySelector('.pg-line');
-  if (!line) return;
-  const climber = line.querySelector('.pg-climber');
-  const svg = climber.querySelector('svg');
-  const use = svg.querySelector('use');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const root = document.documentElement;
-  // How far down the 220-unit drawing the rope reaches, behind the penguin.
-  const tie = { abseil: 0, sleep: 0, slide: 104, watch: 0, shades: 0, book: 0 };
-
-  let view = 1, track = 1, width = 54, height = 60, slack = 5;
-  let y = null, speed = 0, sway = 0, swaySpeed = 0;
-  let lastScroll = scrollY, lastTime = 0, frame = 0, pose = 'abseil';
-
-  const clamp = (v, max) => Math.max(-max, Math.min(max, v));
-
-  function measure() {
-    view = innerHeight;
-    track = Math.max(1, root.scrollHeight - view);
-    width = climber.offsetWidth;
-    height = width * 1.1;
-    slack = Math.min(14, (line.offsetWidth - width) / 2);
-    setTie();
-    wake();
-  }
-
-  const setTie = () => climber.style.setProperty('--pg-tie', (tie[pose] / 220) * height + 'px');
-
-  function target() {
-    const p = Math.max(0, Math.min(1, scrollY / track));
-    return Math.min((0.14 + 0.6 * p) * view, view - height - 8);
-  }
-
-  // One transform: swing the rope about the top of the window, then go down it.
-  function draw() {
-    const swing = Math.atan2(sway * slack * 0.5, Math.max(y, 80));
-    const tilt = (sway * slack * 0.5) / height;
-    climber.style.transform = `rotate(${-swing}rad) translateY(${y}px) rotate(${-tilt}rad)`;
-  }
-
-  function step(now) {
-    frame = 0;
-    const goal = target();
-    const dt = Math.min(0.032, (now - lastTime) / 1000 || 0.016);
-    const push = clamp((scrollY - lastScroll) / dt / 2600, 1);
-    lastTime = now;
-    lastScroll = scrollY;
-    if (calm.matches || y === null || !line.classList.contains('pg-on')) {
-      y = goal;
-      speed = sway = swaySpeed = 0;
-      draw();
-      return;
-    }
-    for (let i = 0; i < 2; i++) {
-      const h = dt / 2;
-      speed += ((goal - y) * 130 - speed * 17) * h;
-      y += speed * h;
-      swaySpeed += ((push - sway) * 46 - swaySpeed * 5) * h;
-      sway = clamp(sway + swaySpeed * h, 1);
-    }
-    const moving = Math.abs(goal - y) + Math.abs(speed) / 20 > 0.2 || Math.abs(sway) + Math.abs(swaySpeed) > 0.02;
-    if (moving) frame = requestAnimationFrame(step);
-    else { y = goal; speed = sway = swaySpeed = 0; }
-    draw();
-  }
-
-  function wake() {
-    if (frame) return;
-    lastTime = performance.now() - 16;
-    frame = requestAnimationFrame(step);
-  }
-
-  function setPose(next) {
-    if (next === 'none') return line.classList.remove('pg-on');
-    const seen = line.classList.contains('pg-on');
-    line.classList.add('pg-on');
-    if (!(next in tie)) next = 'abseil';
-    if (next === pose) return;
-    pose = next;
-    const swap = () => { use.setAttribute('href', '#pg-pose-' + pose); setTie(); };
-    if (!seen || calm.matches || !svg.animate) return swap();
-    svg.style.transformOrigin = '50% 0';
-    svg.animate([{ transform: 'none' }, { transform: 'scale(1.06,.84)' }, { transform: 'none' }], { duration: 120, easing: 'ease-out' });
-    setTimeout(swap, 50);
-  }
-
-  // The section across the middle of the window sets the pose; the innermost one wins.
-  const marks = [...document.querySelectorAll('[data-penguin]')];
-  const across = new Set();
-  const middle = new IntersectionObserver(list => {
-    for (const e of list) across[e.isIntersecting ? 'add' : 'delete'](e.target);
-    const now = marks.filter(m => across.has(m)).pop();
-    setPose(now ? now.dataset.penguin : 'abseil');
-    wake();
-  }, { rootMargin: '-50% 0px -50% 0px' });
-  marks.forEach(m => middle.observe(m));
-  if (!marks.length) setPose('abseil');
-
-  // Pause blinking and breathing for any penguin that is off screen.
-  const rest = new IntersectionObserver(list => {
-    for (const e of list) e.target.style.setProperty('--pg-play', e.isIntersecting ? 'running' : 'paused');
-  });
-  document.querySelectorAll('use[href^="#pg-pose-"]').forEach(u => rest.observe(u.closest('svg')));
-
-  addEventListener('scroll', wake, { passive: true });
-  addEventListener('resize', measure);
-  new ResizeObserver(measure).observe(document.body);
-  measure();
-})();
-
-(()=>{
-const still=matchMedia('(prefers-reduced-motion:reduce)');
-/* Pause twinkle and fire when off screen. */
-const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('sc-off',!e.isIntersecting)));
-document.querySelectorAll('.sc-summit,.sc-camp').forEach(el=>io.observe(el));
-/* Far layers lag behind on scroll. The peak never moves, so the perch stays true. */
-const hero=document.querySelector('.sc-summit');
-if(!hero)return;
-const layers=[['.sc-stars',.22],['.sc-moon',.18],['.sc-far',.1],['.sc-left',.05]].map(([s,k])=>[hero.querySelector(s),k]);
-let queued=false;
-const draw=()=>{queued=false;
-  const y=still.matches?0:Math.min(Math.max(0,-hero.getBoundingClientRect().top),hero.offsetHeight);
-  layers.forEach(([el,k])=>{el.style.transform=y?`translateY(${(y*k).toFixed(1)}px)`:''});
-};
-const ask=()=>{if(!queued){queued=true;requestAnimationFrame(draw)}};
-addEventListener('scroll',ask,{passive:true});
-still.addEventListener('change',ask);
-ask();
-})();
-
-(() => {
-  const root = document.getElementById('np');
-  if (!root) return;
-  const $ = id => document.getElementById('np-' + id);
-  const MUSIC = 3, ESSAY = 5, LIMIT = 4, SHOWN = 12;
-  const titles = ["Untitled doc (14)", "how to start essay", "lab report FINAL 2", "panic songs", "is 2 am late",
-    "half an essay", "flights I won't book", "recipe I won't cook", "what day is it", "group work (just me)",
-    "wrong timetable", "PDF, page 1 of 412", "how to read faster", "notes from week 1", "week 2 notes (none)",
-    "bus times, missed it", "lab report FINAL 3", "napping upright", "do plants get lonely", "is cereal dinner",
-    "why am I like this", "citation generator", "how to cite a dream", "laptop fan loud why", "laptop fan louder why", "Untitled doc (15)",
-    "quiz, closes at 11:59", "email professor how", "synonyms for very", "synonyms for synonym", "map of campus, still lost",
-    "one more episode", "graph paper to print", "printer not found", "why is printer angry", "tiny desks for tiny rooms",
-    "free fonts, 900 of them", "how to fold fitted sheet", "budget (sad)", "jobs that involve naps", "course I forgot I took",
-    "alarm sounds, gentle", "alarm sounds, not gentle", "crumbs under space bar", "deadline countdown", "used xylophone, cheap", "zebra facts for a friend"];
-  // most awake first
-  const moods = [[40, 'Your fan is a helicopter now.'], [28, 'Still too hot for a lap.'], [16, 'The fan is considering landing.'],
-    [7, 'The battery has stopped sweating.'], [4, 'Cool, calm, one bad idea at a time.'], [0, 'You can hear birds again.']];
-  // Stomach drawings. ax: where the tube meets the tabs. c: middle of the belly.
-  // slots: [x, y, scale] from c, inside out; scale is the smallest stomach that holds every slot so far.
-  const guts = [
-    { box: "1000 290", ax: 326, c: [455,172], wall: 18, bit: 1.15, free: [610,205], body: "M300-40V34C300 62 268 58 222 47C118 26 34 84 34 164C34 244 130 274 320 274C540 274 690 268 806 232C858 216 878 214 892 236L908 262C920 282 960 268 952 244C936 190 900 138 826 118C720 92 560 98 440 82C378 74 352 62 352 30V-40Z", lit: "M392 72C420 79 430 80 440 82C560 98 720 92 826 118C880 133 915 164 936 206", slots: [[-37,12,0.36],[-82,11,0.38],[12,13,0.38],[61,12,0.42],[-134,9,0.46],[106,11,0.46],[-109,-31,0.48],[-156,-30,0.52],[-178,9,0.54],[158,9,0.56],[-203,-30,0.62],[-58,-32,0.62],[202,9,0.64],[-230,9,0.66],[-253,-31,0.72],[-14,-33,0.72],[254,9,0.74],[38,-34,0.76],[-275,10,0.78],[299,10,0.78],[82,-33,0.8],[-61,53,0.8],[-10,51,0.8],[-298,-32,0.82],[133,-32,0.82],[-108,54,0.82],[34,51,0.82],[-226,-76,0.84],[180,-30,0.84],[-155,55,0.84],[86,51,0.84],[227,-30,0.88],[348,11,0.88],[-205,54,0.88],[-278,-75,0.9],[-182,-76,0.9],[-131,-75,0.9],[-324,11,0.9],[130,52,0.9],[-250,53,0.94],[-350,-33,0.96],[277,-30,0.96],[181,54,0.96],[-323,-74,0.98],[397,12,0.98],[-373,12,1],[-302,52,1]] },
-    { box: "340 236", ax: 112, c: [158,132], wall: 10, bit: 0.72, free: [196,168], body: "M98-30V22C98 40 84 38 70 36C34 34 10 70 10 124C10 190 58 226 144 226C214 226 256 214 284 196C298 187 306 190 310 202L314 212C320 224 336 216 333 204C330 150 316 98 262 78C220 64 180 66 152 56C134 50 126 40 126 20V-30Z", lit: "M140 50C144 53 148 55 152 56C180 66 220 64 262 78C300 92 318 124 326 160", slots: [[-14,2,0.26],[14,2,0.26],[-39,0,0.4],[41,2,0.42],[2,22,0.42],[25,22,0.46],[-25,-24,0.48],[-28,24,0.5],[-55,-23,0.54],[66,0,0.58],[-69,-1,0.6],[56,22,0.6],[-2,-25,0.62],[-54,25,0.62],[79,23,0.64],[-41,-47,0.68],[29,-26,0.68],[-81,-22,0.7],[-12,49,0.72],[-66,-48,0.74],[12,49,0.74],[52,-25,0.76],[-93,-2,0.78],[-80,26,0.78],[109,25,0.78],[-42,47,0.78],[96,-1,0.8],[41,49,0.8],[-66,46,0.84],[-107,-22,0.88],[82,-24,0.88],[68,48,0.88],[-96,-49,0.9],[-14,-46,0.9],[120,-2,0.94],[-82,-70,0.96],[-52,-71,0.96],[15,-46,0.96],[135,26,0.96],[93,47,0.96],[-123,-2,0.98],[-109,25,0.98],[-1,70,0.98],[108,-22,1],[-96,46,1],[-27,72,1],[28,69,1]] }
-  ];
-
-  const still = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-width: 640px)');
-  const svg = (tag, cls) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); if (cls) e.setAttribute('class', cls); return e; };
-  const moon = '<svg viewBox="0 0 18 18"><path d="M8 1.5A7.6 7.6 0 1 0 16.6 11 6.6 6.6 0 0 1 8 1.5z"/></svg>';
-  const marks = {
-    [MUSIC]: '<svg class="np-mark" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="3.4" height="12"/><rect x="6.3" y="2" width="3.4" height="12"/><rect x="11.6" y="2" width="3.4" height="12"/></svg>',
-    [ESSAY]: '<svg class="np-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.2 1l3.8 3.8-1.9 1.9-3.8-3.8zM8.3 3.9l3.8 3.8-6.6 6.6L1 15l.7-4.5z"/></svg>'
+  const host = document.querySelector('.falcon');
+  if (!host) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const make = (tag, at, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); into?.append(e); return e; };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const titles = ['Untitled document (14)', 'how to start an essay', 'lab report FINAL', 'lab report FINAL 2', 'is 2 am late', 'PDF, page 1 of 412', 'flights I won’t book', 'bus times, missed it', 'recipe I won’t cook', 'what day is it', 'group work (just me)', 'wrong timetable', 'how to read faster', 'notes from week 1', 'week 2 notes (none)', 'panic playlist', 'citation generator', 'how to cite a dream', 'laptop fan loud why', 'laptop fan louder why', 'quiz, closed at 11:59', 'email to professor, draft 9', 'synonyms for very', 'half an essay', 'map of campus, still lost', 'one more episode', 'graph paper to print', 'printer not found', 'why is the printer angry', 'free fonts, 900 of them', 'how to fold a fitted sheet', 'budget (sad)', 'jobs that involve naps', 'course I forgot I took', 'alarm sounds, gentle', 'alarm sounds, not gentle', 'crumbs under space bar', 'deadline countdown', 'used xylophone, cheap', 'zebra facts for a friend', 'Untitled document (15)', 'can you fail gym', 'attendance calculator', '75 percent of 42', 'how long is a semester', 'is water wet pdf', 'the tab you actually need'];
+  const svg = make('svg', { viewBox: '-430 -330 860 660', role: 'img', 'aria-label': 'A peregrine falcon from above. Its 47 feathers are open tabs, and they fold away as you scroll.' }, host);
+  const defs = make('defs', {}, svg);
+  const shade = (id, stops, at = { x1: 0, y1: 0, x2: 0, y2: 1 }) => { const g = make('linearGradient', { id, ...at }, defs); stops.forEach(([o, c]) => make('stop', { offset: o, 'stop-color': c }, g)); };
+  shade('fa-vane', [[0, '#6d7f8d'], [.5, '#4b5b68'], [1, '#28323b']]);
+  shade('fa-hand', [[0, '#55646f'], [.45, '#323e48'], [1, '#151b20']]);
+  shade('fa-arm', [[0, '#7d909e'], [1, '#4a5a67']]);
+  shade('fa-body', [[0, '#2c363f'], [.28, '#5d6f7c'], [.7, '#73858f'], [1, '#55656f']]);
+  // Head down: everything is drawn flying up and turned round as a whole.
+  const bird = make('g', { transform: 'rotate(180)' }, svg);
+  const feathers = [];
+  const feather = (into, len, wide, tab, hand) => {
+    const g = make('g', { class: tab == null ? 'fa-covert' : 'fa-feather' }, into);
+    const w = wide / 2, tip = hand ? .78 : .9;
+    make('path', { class: 'fa-vane', fill: `url(#fa-${hand ? 'hand' : 'vane'})`, d: `M-2 0C${-w * .8} ${len * .1} ${-w} ${len * .3} ${-w} ${len * .55}C${-w} ${len * tip} ${-w * .5} ${len * .97} 0 ${len}C${w * .7} ${len * .95} ${w * .95} ${len * tip} ${w * .95} ${len * .5}C${w * .9} ${len * .25} ${w * .5} ${len * .08} 2 0Z` }, g);
+    let bars = '';
+    for (let y = len * .3; y < len * .9; y += 17) bars += `M${-w * .82} ${y}l${w * .7} 5`;
+    make('path', { class: 'fa-bar', d: bars }, g);
+    make('path', { class: 'fa-quill', d: `M0 4L0 ${len * .93}` }, g);
+    return g;
   };
-  const stays = { [MUSIC]: 'playing music', [ESSAY]: 'has unsaved writing' };
-
-  const tabs = titles.map((title, i) => {
-    const el = document.createElement('button'), hue = (i * 7 + (i >> 2)) % 4, letter = title[0].toUpperCase();
-    el.type = 'button'; el.className = 'np-tab'; el.tabIndex = -1;
-    el.innerHTML = `<span class="np-i" aria-hidden="true"><b class="np-c${hue}">${letter}</b>${moon}</span><span class="np-t">${title}</span>${marks[i] || ''}<span class="np-sr"></span>`;
-    $('tabs').append(el);
-    const bit = svg('g', 'np-bit'), box = svg('rect', 'np-c' + hue), txt = svg('text', 'np-l' + hue);
-    for (const [k, v] of Object.entries({ x: -17, y: -17, width: 34, height: 34 })) box.setAttribute(k, v);
-    box.style.rx = 'calc(7px*var(--r))';
-    txt.setAttribute('y', 7); txt.textContent = letter;
-    bit.append(box, txt); $('bits').append(bit);
-    return { i, title, el, bit, sr: el.lastChild, awake: true, turn: (i * 37) % 25 - 12 };
-  });
-
-  let current = tabs[1], used = [current];      // used: awake tabs the visitor picked, oldest first
-  let belly = tabs.slice();                     // awake tabs by stomach slot, inside out
-  let crowded = true, queue = [], timer = 0, live = 0, gut, note = 'One is playing music. One is an essay you have not saved.';
-
-  const put = t => {
-    const k = belly.indexOf(t), s = gut.slots[k];
-    if (s) t.at = s;
-    t.bit.style.opacity = s ? 1 : 0;
-    t.bit.style.transform = `translate(${t.at[0]}px,${t.at[1]}px) rotate(${t.turn}deg) scale(${gut.bit * (s ? 1 : .2)})`;
+  const tailG = make('g', {}, bird), body = make('g', {}, bird), wings = [-1, 1].map(() => make('g', {}, bird));
+  let n = 0;
+  const add = (into, side, len, wide, from, to, hand) => {
+    const g = feather(into, len, wide, n, hand), t = n++;
+    g.dataset.tab = titles[t];
+    feathers.push({ g, side, from, to, t });
   };
-
-  function nap(t) {
-    if (!t.awake) return;
-    t.awake = false;
-    t.el.classList.remove('np-load');
-    used = used.filter(u => u !== t);
-    const k = belly.indexOf(t), last = belly.pop();
-    if (last !== t) { belly[k] = last; put(last); }   // the outermost bite fills the gap
-    put(t);
-  }
-
-  function wake(t) {
-    if (t.awake) return;
-    t.awake = true;
-    belly.push(t);
-    if (!still.matches) {                             // drop in through the tube
-      t.bit.style.transition = 'none';
-      t.bit.style.transform = `translate(${gut.ax - gut.c[0]}px,${-gut.c[1]}px) scale(${gut.bit})`;
-      t.bit.getBoundingClientRect();
-      t.bit.style.transition = '';
-      t.el.classList.add('np-load');
+  // Tail, 7 feathers, from the outside in.
+  [3, -3, 2, -2, 1, -1, 0].forEach(i => add(tailG, 1, 158 - Math.abs(i) * 4, 27, { x: i * 5, y: 92, a: -i * 7.5 }, { x: i * 3.2, y: 88, a: -i * 1.2 }));
+  wings.forEach((w, k) => {
+    const side = k ? 1 : -1;
+    // The hand: 10 long feathers, which make the point of the wing.
+    for (let i = 0; i < 10; i++) {
+      const u = i / 9;
+      add(w, side, mix(146, 250, Math.sin(u * 1.5)), mix(40, 30, u), { x: mix(166, 232, u), y: mix(-94, -130, u), a: mix(-14, -60, Math.pow(u, .92)) }, { x: mix(30, 40, u), y: mix(-52, -88, u), a: mix(8, 5.5, u) }, true);
     }
-    put(t);
-  }
-
-  function draw() {
-    const n = belly.length, asleep = tabs.length - n, s = gut.slots[n - 1][2];
-    for (const t of tabs) {
-      t.el.classList.toggle('np-zz', !t.awake);
-      if (t === current) t.el.setAttribute('aria-current', 'true'); else t.el.removeAttribute('aria-current');
-      const sr = ', ' + (t.awake ? stays[t.i] || 'awake' : 'asleep');
-      if (t.sr.textContent !== sr) t.sr.textContent = sr;
-    }
-    $('belly').style.transform = `translate(${gut.ax * (1 - s)}px,0) scale(${s})`;
-    $('bits').style.transform = `translate(${gut.ax + (gut.c[0] - gut.ax) * s}px,${gut.c[1] * s}px)`;
-    root.classList.toggle('np-light', n <= 6);
-    root.classList.toggle('np-calm', n <= 3);
-    root.classList.toggle('np-late', !crowded);
-    spin?.updatePlaybackRate(n <= 3 ? 0 : n / 47);
-
-    const count = `${n} tabs awake${asleep ? `, ${asleep} asleep` : ''}.`, mood = moods.find(m => n >= m[0])[1];
-    $('count').textContent = count;
-    $('mood').textContent = mood;
-    $('note').textContent = note;
-    $('go-t').textContent = crowded ? 'Wait 5 minutes' : 'Wake everything up';
-    const rest = tabs.slice(SHOWN), up = rest.filter(t => t.awake).length;
-    $('more').textContent = `and ${rest.length} more, ${up === rest.length ? 'all awake' : up ? up + ' still awake' : 'all asleep'}`;
-    clearTimeout(live);                               // speak once things settle
-    live = setTimeout(() => { if (!queue.length) $('live').textContent = `${count} ${mood} ${note}`; }, 350);
-  }
-
-  // One queue, one timer: a new press replaces whatever was running.
-  function run(list, step, gap) {
-    clearInterval(timer);
-    queue = list;
-    if (still.matches) { queue.splice(0).forEach(step); trim(); return draw(); }
-    timer = setInterval(() => {
-      const t = queue.shift();
-      if (t) step(t);
-      if (!queue.length) { clearInterval(timer); trim(); }
-      draw();
-    }, gap);
-    draw();
-  }
-
-  function trim() {
-    if (crowded) return;
-    let gone;
-    while (used.filter(t => !stays[t.i]).length > LIMIT) nap(gone = used.find(t => !stays[t.i]));
-    return gone;
-  }
-
-  function pick(t) {
-    const slept = !t.awake;
-    wake(t);
-    current = t;
-    used = used.filter(u => u !== t).concat(t);
-    queue = queue.filter(q => q !== t);
-    const gone = queue.length ? null : trim();
-    if (slept) note = `“${t.title}” loaded again.` + (gone ? ` Only ${LIMIT} can stay up, so “${gone.title}” dozed off.` : '');
-    else if (stays[t.i]) note = t.i === MUSIC ? 'This one is playing music, so it never naps.' : 'You typed something here, so it never naps.';
-    rove(t);
-    draw();
-  }
-
-  $('go').addEventListener('click', () => {
-    crowded = !crowded;
-    if (crowded) {
-      note = 'All of them, for no reason, like before.';
-      run(tabs.filter(t => !t.awake), wake, 14);
-    } else {
-      used = [current];
-      note = 'The music and the essay refused to sleep. Click a tab to wake it.';
-      run(tabs.filter(t => t.awake && t !== current && !stays[t.i]), nap, 35);
+    // The arm: 10 shorter ones, up to the body.
+    for (let i = 9; i >= 0; i--) {
+      const u = i / 9;
+      add(w, side, mix(142, 150, u), 36, { x: mix(38, 158, u), y: mix(-44, -92, u), a: mix(-2, -13, u) }, { x: mix(17, 33, u), y: mix(-44, -66, u), a: mix(3, 6, u) }, false);
     }
   });
-
-  // Toolbar: one tab stop, arrows move.
-  let stop;
-  function rove(t) { if (stop) stop.el.tabIndex = -1; stop = t; t.el.tabIndex = 0; }
-  const find = e => tabs.find(t => t.el === e.target.closest('.np-tab'));
-  $('tabs').addEventListener('click', e => { const t = find(e); if (t) pick(t); });
-  $('tabs').addEventListener('animationend', e => e.target.classList.remove('np-load'));
-  $('tabs').addEventListener('focusin', e => { const t = find(e); if (t) rove(t); });
-  $('tabs').addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const seen = tabs.filter(t => t.el.offsetWidth), at = seen.indexOf(stop), n = seen.length;
-    const mid = t => t.el.offsetLeft + t.el.offsetWidth / 2;
-    const row = dir => {
-      const rows = [...new Set(seen.map(t => t.el.offsetTop))], y = rows[rows.indexOf(stop.el.offsetTop) + dir];
-      return seen.filter(t => t.el.offsetTop === y).sort((a, b) => Math.abs(mid(a) - mid(stop)) - Math.abs(mid(b) - mid(stop)))[0];
-    };
-    const to = { ArrowRight: () => seen[(at + 1) % n], ArrowLeft: () => seen[(at - 1 + n) % n], ArrowDown: () => row(1), ArrowUp: () => row(-1),
-      Home: () => seen[0], End: () => seen[n - 1] }[e.key];
-    if (!to) return;
-    e.preventDefault();
-    to()?.el.focus();
+  // Small feathers over the joints. These are only the bird, not tabs.
+  const small = [];
+  wings.forEach((w, k) => {
+    const side = k ? 1 : -1;
+    for (const [row, len, dy] of [[0, 92, 2], [1, 56, -6]]) for (let i = 12; i >= 0; i--) {
+      const u = i / 12;
+      small.push({ g: feather(w, len * mix(1, .72, u), 27, null, false), side, from: { x: mix(34, 236, u), y: mix(-58, -140, u) + dy, a: mix(-2, -46, Math.pow(u, 2)) }, to: { x: mix(13, 42, u), y: mix(-58, -100, u) + dy, a: mix(3, 7, u) } });
+      small.at(-1).g.classList.add('fa-row' + row);
+    }
   });
-
-  const blades = $('blades');
-  let spin = null, seen = true;
-  function fan() {
-    if (still.matches) { spin?.cancel(); spin = null; return; }
-    spin ||= blades.animate([{ transform: 'none' }, { transform: 'rotate(360deg)' }], { duration: 420, iterations: Infinity });
-    seen ? spin.play() : spin.pause();
+  const arms = [-1, 1].map(() => make('path', { class: 'fa-arm', fill: 'url(#fa-arm)' }, bird));
+  make('path', { fill: 'url(#fa-body)', d: 'M0-178C17-177 29-164 32-146C36-126 47-108 51-82C56-46 50 12 37 58C31 92 20 118 0 122C-20 118-31 92-37 58C-48 8-56-46-51-82C-47-108-36-126-32-146C-29-164-17-177 0-178Z' }, body);
+  // Scales on the back.
+  let scales = '';
+  for (let r = 0; r < 10; r++) for (let c = -3; c <= 3; c++) {
+    const y = -92 + r * 20, x = c * 13 + (r % 2 ? 6.5 : 0), half = y < -40 ? 42 : 42 - (y + 40) * .2;
+    if (Math.abs(x) < half - 7) scales += `M${x - 6} ${y}q6 9 12 0`;
   }
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; root.classList.toggle('np-off', !seen); fan(); }).observe(root);
-
-  function fit() {
-    gut = guts[phone.matches ? 1 : 0];
-    $('gut').setAttribute('viewBox', `0 0 ${gut.box}`);
-    root.style.setProperty('--np-w', gut.wall);
-    root.querySelectorAll('[data-np]').forEach(p => p.setAttribute('d', gut[p.dataset.np]));
-    $('free').setAttribute('x', gut.free[0]); $('free').setAttribute('y', gut.free[1]);
-    tabs.forEach(t => { t.at = [0, 0]; put(t); });
-    if (phone.matches && tabs.indexOf(stop) >= SHOWN) rove(tabs[0]);
-    draw();
+  make('path', { class: 'fa-scales', d: scales }, body);
+  // The head: dark hood, pale cheeks, the dark stripes below the eyes, a hooked beak.
+  const head = make('g', { transform: 'translate(0 26) scale(1.16)' }, bird);
+  make('path', { fill: '#ddd6c6', d: 'M-31-146C-34-164-26-180-15-188L15-188C26-180 34-164 31-146C20-136-20-136-31-146Z' }, head);
+  make('path', { fill: '#10151a', d: 'M0-206C14-204 23-194 25-180C31-172 30-158 24-151C25-162 21-168 18-170C20-152 16-134 0-128C-16-134-20-152-18-170C-21-168-25-162-24-151C-30-158-31-172-25-180C-23-194-14-204 0-206Z' }, head);
+  make('path', { fill: '#2a343c', d: 'M0-199C9-197 15-188 15-176C14-158 9-145 0-139C-5-148-7-180 0-199Z' }, head);
+  make('path', { fill: '#f4b81c', d: 'M-9-203C-7-211 7-211 9-203C5-198-5-198-9-203Z' }, head);
+  make('path', { fill: '#3d4852', d: 'M-7-208C-5-219-2-225 0-227C2-225 5-219 7-208C3-211-3-211-7-208Z' }, head);
+  for (const s of [-1, 1]) {
+    make('ellipse', { cx: 19.5 * s, cy: -183, rx: 5.4, ry: 6.4, fill: '#f4b81c' }, head);
+    make('ellipse', { cx: 20.5 * s, cy: -183.5, rx: 3.7, ry: 4.7, fill: '#07090b' }, head);
+    make('circle', { cx: 20 * s - 1, cy: -181, r: 1.1, fill: '#fff' }, head);
   }
-  phone.addEventListener('change', fit);
-  still.addEventListener('change', () => { fan(); draw(); });
-  rove(current);
-  fan();
-  fit();
+  // Three tabs stay awake: the music, the half-written essay and the one in use.
+  const awake = new Set(['panic playlist', 'half an essay', 'the tab you actually need']);
+  feathers.forEach(f => f.g.classList.toggle('stays', awake.has(f.g.dataset.tab)));
+  const put = (f, t) => { f.g.setAttribute('transform', `translate(${(f.side * mix(f.from.x, f.to.x, t)).toFixed(1)} ${mix(f.from.y, f.to.y, t).toFixed(1)})rotate(${(f.side * mix(f.from.a, f.to.a, t)).toFixed(2)})`); };
+  const count = () => feathers.filter(f => !f.g.classList.contains('asleep')).length;
+  // Outer feathers go first. Each tab falls asleep when its feather has folded halfway.
+  const fold = t => {
+    for (const f of feathers) {
+      const late = (f.t % 20) / 20 * .28, own = Math.min(1, Math.max(0, (t - late) / .72)), ease = own * own * (3 - 2 * own);
+      put(f, ease);
+      f.g.classList.toggle('asleep', ease > .5 && !f.g.classList.contains('stays'));
+    }
+    const e = t * t * (3 - 2 * t);
+    small.forEach(f => put(f, e));
+    arms.forEach((a, k) => {
+      const s = k ? 1 : -1, p = (x0, y0, x1, y1) => `${(s * mix(x0, x1, e)).toFixed(1)} ${mix(y0, y1, e).toFixed(1)}`;
+      a.setAttribute('d', `M${p(20, -106, 9, -112)}C${p(66, -128, 22, -124)} ${p(112, -158, 38, -122)} ${p(172, -160, 45, -106)}C${p(212, -161, 48, -96)} ${p(238, -148, 48, -84)} ${p(246, -126, 45, -72)}C${p(214, -134, 41, -78)} ${p(182, -128, 38, -76)} ${p(150, -108, 34, -66)}C${p(108, -86, 27, -56)} ${p(66, -62, 20, -50)} ${p(22, -50, 10, -50)}C${p(12, -66, 6, -66)} ${p(12, -90, 6, -96)} ${p(20, -106, 9, -112)}Z`);
+    });
+  };
+  fold(0);
+  window.falcon = { host, svg, feathers, fold, count };
 })();
 
 // A toy of Peak's smart swipes. Pages sit side by side on a strip and a camera
@@ -648,6 +420,51 @@ ask();
   });
   const mark = (buttons, on, attr) => buttons.forEach(b => { b.setAttribute(attr, b === on); b.tabIndex = b === on ? 0 : -1; });
 
+  // ---- the dive
+  const dive = $('.dive'), { host, fold, count } = window.falcon, steps = $$('.step'), wind = $('.wind'), name = $('.tab-name');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  for (let i = 0; i < 16; i++) {
+    const s = document.createElement('i');
+    s.style.cssText = `left:${(i * 61.8) % 100}%;animation-delay:${-(i * .37) % .7}s;animation-duration:${.5 + (i * .23) % .5}s`;
+    wind.append(s);
+  }
+  const span = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+  let due = false;
+  const draw = () => {
+    due = false;
+    if (calm.matches) return;
+    const far = dive.offsetHeight - innerHeight, p = span(scrollY, 0, far), drop = span(p, .76, 1);
+    fold(span(p, .3, .7));
+    const awake = count();
+    $$('.count').forEach(c => { c.textContent = awake; });
+    const at = p < .1 ? 0 : p < .3 ? 1 : p < .74 ? 2 : 3;
+    steps.forEach((s, i) => s.classList.toggle('now', i === at));
+    host.style.transform = `translateY(${(drop ** 2.2 * 130).toFixed(2)}vh) scaleY(${1 + drop * .12})`;
+    wind.style.opacity = span(p, .6, .8) * (1 - span(p, .94, 1));
+  };
+  const ask = () => { if (!due) { due = true; requestAnimationFrame(draw); } };
+  const still = () => {
+    root.classList.toggle('still', calm.matches);
+    if (calm.matches) { fold(0); host.style.transform = ''; $$('.count').forEach((c, i) => { c.textContent = i ? 3 : 47; }); } else ask();
+  };
+  calm.addEventListener('change', still);
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('resize', ask);
+  still();
+  new IntersectionObserver(es => dive.classList.toggle('on', es[0].isIntersecting)).observe(dive);
+  // Every feather is somebody's tab.
+  const tell47 = e => {
+    const f = e.target.closest?.('.fa-feather');
+    name.classList.toggle('show', !!f);
+    if (!f) return;
+    name.textContent = f.dataset.tab;
+    name.style.transform = `translate(${Math.min(Math.max(8, e.clientX + 14), innerWidth - name.offsetWidth - 8)}px,${Math.max(8, e.clientY - 44)}px)`;
+  };
+  dive.addEventListener('pointermove', tell47);
+  dive.addEventListener('pointerdown', tell47);
+  dive.addEventListener('pointerleave', () => name.classList.remove('show'));
+  addEventListener('scroll', () => name.classList.remove('show'), { passive: true });
+
   // ---- themes
   const themes = [
     ['standard', 'Standard', 'Mountains that follow the time of day. It is night here, always.'],
@@ -667,12 +484,11 @@ ask();
     frame.contentWindow.location.replace(new URL(`demo/${key}.html`, location.href));
     $('.bar').src = `demo/${key}.svg`;
   };
+  let worn = 'standard';
   const wear = b => {
-    root.dataset.theme = b.value;
+    worn = b.value;
     $('.about').textContent = b.title;
-    $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--sky').trim();
     mark($$('button', group), b, 'aria-checked');
-    group.style.setProperty('--mark', getComputedStyle(root).getPropertyValue('--action'));
     load(b.value);
   };
   for (const [key, name, about] of themes) {
@@ -687,7 +503,7 @@ ask();
   wear(group.firstChild);
   const fit = () => view.style.setProperty('--k', view.clientWidth / 1180);
   new ResizeObserver(fit).observe(view);
-  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { near = true; o.disconnect(); load(root.dataset.theme); } }, { rootMargin: '600px' }).observe(view);
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { near = true; o.disconnect(); load(worn); } }, { rootMargin: '600px' }).observe(view);
 
   // ---- YouTube
   const moves = $('.moves'), demos = $$('.demo .win');
@@ -732,7 +548,7 @@ ask();
   tabs.forEach(b => b.addEventListener('click', () => os(b)));
   choose($('.os'), os);
   os(tabs[win ? 1 : 0]);
-  const first = $('.hero .btn.' + (win ? 'win' : 'mac')), other = $('.hero .btn.' + (win ? 'mac' : 'win'));
+  const first = $('.dive .btn.' + (win ? 'win' : 'mac')), other = $('.dive .btn.' + (win ? 'mac' : 'win'));
   first.after(other);
   other.classList.add('other');
 })();
