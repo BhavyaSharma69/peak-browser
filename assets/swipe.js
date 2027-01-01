@@ -11,7 +11,7 @@
     [/^scholar\.google\./, '.gs_rt', 'a', 'paper'],
     [/(^|\.)bing\.com$/, '#b_results > li.b_algo', 'h2 a', 'result'],
     [/(^|\.)duckduckgo\.com$/, 'article[data-testid=result], .result', 'a[data-testid=result-title-a], a.result__a', 'result'],
-    [/^search\.brave\.com$/, '.snippet[data-type=web]', 'a[href^=http]:not(.deep-link)', 'result'],
+    [/^search\.brave\.com$/, '.snippet[data-type=web]', 'a:not(.deep-link)', 'result'],
     [/(^|\.)reddit\.com$/, 'shreddit-post, .thing.link', 'a[slot=full-post-link], a[slot=title], a.title', 'post'],
     [/^news\.ycombinator\.com$/, '.titleline', 'a', 'story'],
     [/(^|\.)amazon\.[a-z.]+$/, '[data-component-type=s-search-result]', 'a[href*="/dp/"]', 'product'],

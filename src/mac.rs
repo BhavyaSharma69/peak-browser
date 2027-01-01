@@ -102,6 +102,8 @@ struct State {
     scripts_stale: bool,
     /// The last click on an item of a list.
     clicked: Option<core::Clicked>,
+    /// When a swipe last led somewhere.
+    swiped: Option<Instant>,
     tabs: Vec<Tab>,
     active: u64,
     next_id: u64,

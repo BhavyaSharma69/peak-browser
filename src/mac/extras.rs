@@ -668,12 +668,13 @@ impl Delegate {
                     let t = s.tabs.iter_mut().find(|t| t.id == id)?;
                     t.trail = trail.or(t.trail.take());
                     let around = core::Around { trail: t.trail.as_ref(), url: &url, list: list == "1", back, forward, parent: parent.is_some(), system: true };
-                    Some(core::swipe_ahead(&around)).filter(|_| !taken)
+                    Some(core::swipe_ahead(&around)).filter(|_| !taken && !core::coasting(&s.swiped))
                 });
                 let js = format!("globalThis.peakSwipe&&peakSwipe({})", core::json(&ahead.unwrap_or_default()));
                 self.eval(web, &js, None);
             }
             (_, "next") => {
+                self.st(|s| s.swiped = Some(Instant::now()));
                 let Some((to, line)) = self.tab_by_web(web, |t| t.trail.as_mut().and_then(core::Trail::step)).flatten() else { return true };
                 let light = self.st(|s| s.settings.light_video);
                 match core::light_video(&to).filter(|_| light) {
@@ -688,6 +689,7 @@ impl Delegate {
             }
             (_, way @ ("back" | "close")) => {
                 let Some(parent) = parent else { return true };
+                self.st(|s| s.swiped = Some(Instant::now()));
                 self.select(parent);
                 if way == "close" {
                     self.close(id);

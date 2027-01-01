@@ -535,6 +535,11 @@ pub struct Clicked {
     pub trail: Trail,
 }
 
+/// True if this swipe is only the last one coasting on into the page it led to.
+pub fn coasting(last: &Option<std::time::Instant>) -> bool {
+    last.is_some_and(|t| t.elapsed().as_millis() < 800)
+}
+
 /// The list that a new tab belongs to, if an item was clicked just now.
 pub fn trail_for_new(clicked: &Option<Clicked>, url: &str) -> Option<Trail> {
     clicked.as_ref().filter(|c| is_web(url) && c.when.elapsed().as_secs() < 3).map(|c| c.trail.clone())

@@ -193,6 +193,8 @@ struct State {
     covered: Option<u64>,
     /// The last click on an item of a list.
     clicked: Option<core::Clicked>,
+    /// When a swipe last led somewhere.
+    swiped: Option<Instant>,
     cover_part: f64,
 }
 

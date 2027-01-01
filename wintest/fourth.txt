@@ -35,9 +35,13 @@ state
 move 600 420
 swipe 30
 wait 6000
+click 600 420
+wait 600
 state
 swipe 30
 wait 6000
+click 600 420
+wait 600
 state
 shot 73-video
 swipe -30
@@ -45,6 +49,13 @@ wait 1800
 state
 swipe 30
 wait 2500
+state
+swipe -30
+wait 1500
+keydown
+key tab
+keyup
+wait 1500
 state
 keydown
 swipe -30
@@ -54,12 +65,12 @@ wait 1800
 state
 go https://search.brave.com/search?q=penguin
 wait 7000
-js [...document.querySelectorAll('.snippet[data-type=web]')].map(b=>b.querySelector('a[href^=http]:not(.deep-link)')?.href)
+js [...document.querySelectorAll('.snippet[data-type=web]')].slice(0,4).map(b=>b.querySelector('a:not(.deep-link)')?.outerHTML.slice(0,220))
 open https://www.google.com/search?q=wikipedia+emperor+penguin
 wait 7000
-js document.querySelector('#rso h3').scrollIntoView({block:'center'})
-js (()=>{const r=document.querySelector('#rso h3').getBoundingClientRect();return [r.x,r.y+84]})()
-click 120 302
+js [...document.querySelectorAll('#rso h3')].map(h=>h.closest('a')).filter(a=>a).slice(0,3).map((a,i)=>{a.style.cssText='position:fixed;z-index:99999;left:100px;width:300px;height:44px;background:#fff;top:'+(200+i*60)+'px';document.body.append;return a.href})
+wait 300
+click 180 310
 wait 6000
 state
 move 600 420

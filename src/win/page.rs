@@ -774,7 +774,9 @@ impl App {
         let stack = stack.filter(|l| l.len() > 1 && (l[0].0 == id || core::is_video(&url)));
         let (back, forward) = self.web(id).map_or((false, false), |w| unsafe { (flag(|b| w.view.CanGoBack(b)), flag(|b| w.view.CanGoForward(b))) });
         if kind == "swipe?" {
-            let ahead = if let Some(l) = &stack {
+            let ahead = if self.st(|s| core::coasting(&s.swiped)) {
+                core::Ahead::default()
+            } else if let Some(l) = &stack {
                 let home = l[0].0 == id;
                 core::Ahead {
                     up: if home { back.then(|| "Back".into()) } else { Some("YouTube home".into()) },
@@ -794,6 +796,7 @@ impl App {
             self.eval(id, &format!("globalThis.peakSwipe&&peakSwipe({})", core::json(&ahead)));
             return;
         }
+        self.st(|s| s.swiped = Some(Instant::now()));
         if rest == "play" {
             let others: Vec<u64> = self.st(|s| {
                 let loud = s.tabs.iter_mut().filter(|t| t.id != id && t.heard);
