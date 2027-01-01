@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-theme="standard">
+<html lang="en" data-theme="standard" class="dark">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Peak, a light web browser for Intel Macs</title>
-<meta name="description" content="Peak is a 1.4 MB web browser for Intel Macs. Tabs you aren't using go to sleep, videos play without the rest of YouTube, and it comes in nine themes. Free.">
-<meta property="og:title" content="Peak, a light web browser for Intel Macs">
-<meta property="og:description" content="A 1.4 MB browser that puts idle tabs to sleep. Nine themes. Free.">
+<title>Peak, a web browser that isn't hungry</title>
+<meta name="description" content="Peak is a 1.4 MB web browser. Tabs you forgot about fall asleep, YouTube is only the video, and nothing flashes white at 2 am. Free.">
+<meta property="og:title" content="Your laptop isn't old. Your browser is hungry.">
+<meta property="og:description" content="Peak is a 1.4 MB browser with nine themes and a penguin. Free.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://bhavyasharma69.github.io/peak-browser/">
 <meta property="og:image" content="https://bhavyasharma69.github.io/peak-browser/img/share.png">
@@ -21,97 +21,95 @@
 
 <main>
   <section class="hero wrap">
-    <h1>A light browser for Macs that are getting old</h1>
+    <h1><span>Your laptop isn't old.</span> <span>Your browser is hungry.</span></h1>
     <div class="pitch">
-      <p>Peak is 1.4 MB. It uses the WebKit engine that is already in macOS, puts tabs to sleep when you stop using them, and blocks ads before they download.</p>
-      <p class="get"><a class="download" href="Peak.zip" download>Download Peak for Mac</a><span>Free. Version 5.6, for Intel Macs with macOS 12 or later.</span></p>
+      <p>Peak is a whole web browser in 1.4 MB. That's smaller than the photo of your lunch. Tabs you forgot about fall asleep, like you in an 8 am lecture.</p>
+      <p class="get" id="get"><a class="download" href="Peak.zip" download>Download for Mac</a><span>Free. Intel Macs with macOS 12 or later. No account, no newsletter, no feelings survey.</span></p>
     </div>
   </section>
 
   <section class="try wrap" aria-labelledby="try">
-    <h2 id="try">Pick a theme. This page will wear it too.</h2>
+    <h2 id="try">Nine themes. This page will dress up too.</h2>
     <div class="themes" role="radiogroup" aria-label="Theme"></div>
-    <div class="window" aria-hidden="true">
-      <i></i><i></i><i></i>
-      <div class="fit"><img class="bar" src="demo/standard.svg" alt="" width="1180" height="84"><iframe class="page" src="demo/standard.html" title="Peak's new tab page" tabindex="-1" inert></iframe></div>
+    <div class="stage">
+      <div class="walk" aria-hidden="true"><svg viewBox="0 0 44 56"><path fill="#0b0e12" stroke="#fff" stroke-width="1.5" d="M22 3c11 0 15 10 15 24s-5 25-15 25S7 41 7 27 11 3 22 3Z"/><path fill="#fff" d="M24 17c8 0 10 8 10 15s-4 16-10 16-9-8-9-16 2-15 9-15Z"/><circle cx="28" cy="12" r="2" fill="#fff"/><path fill="#ff9500" d="M34 13l8 3-8 3ZM13 51h10v4H11Zm14 0h10l2 4H26Z"/></svg></div>
+      <div class="window" aria-hidden="true">
+        <i></i><i></i><i></i>
+        <div class="fit"><img class="bar" src="demo/standard.svg" alt="" width="1180" height="84"><iframe class="page" src="demo/standard.html" title="Peak's new tab page" tabindex="-1" inert></iframe></div>
+      </div>
     </div>
-    <p class="note"><span class="about"></span> These are Peak's own new tab pages. The memory and battery numbers are samples.</p>
+    <p class="note"><span class="about"></span> These are Peak's own new tab pages. The memory and battery numbers are samples. The penguin is real to us.</p>
   </section>
 
   <section class="wrap split" id="features">
-    <h2>Made for a Mac with 8 GB</h2>
+    <h2>It lets your 47 tabs sleep</h2>
     <dl>
-      <div><dt>Tabs sleep</dt><dd>After 5 minutes, a tab you aren't using gives its memory back. Click it and it returns. Tabs that play sound or hold something you typed stay awake.</dd></div>
-      <div><dt>It notices when memory runs low</dt><dd>Peak then puts idle tabs to sleep right away, before your Mac slows down.</dd></div>
-      <div><dt>Ads and trackers don't load</dt><dd>They are blocked before the download starts, so pages have less to do.</dd></div>
-      <div><dt>It rests when you do</dt><dd>At 20% battery, tabs sleep sooner and animations stop.</dd></div>
+      <div><dt>Tabs nap</dt><dd>Ignore a tab for 5 minutes and it gives its memory back. Click it and it wakes up, and it won't ask where you've been.</dd></div>
+      <div><dt>It reads the room</dt><dd>When your computer runs low on memory, idle tabs go to sleep right away. No drama, no spinning beach ball.</dd></div>
+      <div><dt>Ads don't get in</dt><dd>They are blocked before they download. The bouncer doesn't even open the door.</dd></div>
+      <div><dt>It knows your charger is in the other room</dt><dd>At 20% battery, tabs sleep sooner and animations stop.</dd></div>
     </dl>
   </section>
 
   <section class="wrap split">
-    <h2>YouTube, only the video</h2>
+    <h2>YouTube, minus the YouTube</h2>
     <div>
-      <p>Open a video and Peak loads the player alone, without the comments and recommendations around it. One button brings back full YouTube, at the same second.</p>
-      <p>Videos you open wait in a stack and play one after another. Move through them with two fingers:</p>
+      <p>Open a video and you get the video. No comments explaining physics incorrectly, no wall of things to watch until 3 am. One button brings all of it back, if you miss it.</p>
+      <p>Videos you open wait in a stack and play one after another. On a Mac you move through them with two fingers:</p>
       <table>
         <tr><th scope="row">Swipe back</th><td>Home page. The video keeps playing.</td></tr>
-        <tr><th scope="row">Swipe forward</th><td>Look at the next video while this one plays.</td></tr>
-        <tr><th scope="row">Space</th><td>Play the one you're looking at, and pause the other.</td></tr>
-        <tr><th scope="row"><kbd>⌘</kbd> and swipe back</th><td>Close this video.</td></tr>
+        <tr><th scope="row">Swipe forward</th><td>Peek at the next one while this one plays.</td></tr>
+        <tr><th scope="row">Space</th><td>Play the one you're peeking at, and pause the other.</td></tr>
+        <tr><th scope="row"><kbd>⌘</kbd> and swipe back</th><td>Close it. You were never here.</td></tr>
       </table>
-      <p>The same swipes take you through all your Gmail accounts.</p>
     </div>
   </section>
 
   <section class="loading">
     <div class="wrap">
-      <h2>No white flash</h2>
-      <p>A new site stays behind a small drawing until it's ready to look at. There are 17 drawings for about 60 sites, and a mountain for the rest of the web.</p>
+      <h2>No more flashbangs</h2>
+      <p>You know the white screen that lights up the whole room at 2 am? Gone. New sites wait behind a small drawing until they're decent. There are 17 drawings for about 60 sites, and a little climber for the rest of the internet.</p>
       <picture><source media="(prefers-reduced-motion: reduce)" srcset="img/loading-still.webp"><img src="img/loading.webp" width="1260" height="642" loading="lazy" alt="Eighteen small drawings, such as a film strip for YouTube, letters dropping into an envelope for Gmail, and a climber on a mountain for every other site"></picture>
     </div>
   </section>
 
   <section class="wrap split">
-    <h2>Good for studying</h2>
+    <h2>For people with an exam tomorrow</h2>
     <dl>
-      <div><dt>Citations</dt><dd>Copy the page you're on as BibTeX or APA.</dd></div>
-      <div><dt>Highlights and notes</dt><dd>They are there again when you come back, and export as one file.</dd></div>
-      <div><dt>Offline reading</dt><dd>Keep the text of an article for when there's no Wi-Fi.</dd></div>
-      <div><dt>Sums in the address bar</dt><dd>Type <code>2*pi*sqrt(0.5/9.8)</code> and read the answer. It knows constants such as <code>hbar</code> and <code>me</code>.</dd></div>
-      <div><dt>Search what you've read</dt><dd>Find a page by the words in it. This stays on your Mac, and leaves out mail, banks and private tabs.</dd></div>
+      <div><dt>Citations</dt><dd>Copies the page as BibTeX or APA. It's 11:58 pm and the deadline is midnight. We get it.</dd></div>
+      <div><dt>Highlights and notes</dt><dd>They're still there when you come back, which is more than we can say for your motivation.</dd></div>
+      <div><dt>Offline reading</dt><dd>Keep an article's text for when the hostel Wi-Fi has a personal crisis.</dd></div>
+      <div><dt>Sums in the address bar</dt><dd>Type <code>2*pi*sqrt(0.5/9.8)</code> and read the answer. It knows <code>hbar</code>. It won't tell your professor.</dd></div>
+      <div><dt>Brainfuck in the address bar</dt><dd>It runs programs in the world's least helpful language. Nobody asked for this.</dd></div>
     </dl>
   </section>
 
-  <section class="wrap split">
-    <h2>And the rest</h2>
-    <p class="rest">Command bar, split view, peek at a link without leaving the page, mini player, dark mode for every website, focus mode, reader mode, workspaces, saved passwords in an encrypted file, a daily backup you can go back to, and a small game for when the Wi-Fi is down.</p>
-  </section>
-
   <section class="wrap split" id="before">
-    <h2>Read this before you download</h2>
+    <h2>Okay, serious face</h2>
     <dl>
-      <div><dt>Keep another browser for banking and email</dt><dd>Peak is only as secure as the WebKit in your macOS. macOS 12 no longer gets fixes for it, so on those Macs don't use Peak for important accounts.</dd></div>
-      <div><dt>It's a young, personal project</dt><dd>It has been used on one Mac, a 2017 MacBook Air with macOS 12. Expect bugs. Some new websites won't work on an old engine.</dd></div>
-      <div><dt>Apple hasn't checked it</dt><dd>Peak isn't signed or notarized, so macOS will warn you. The source code is public, and you can build it yourself.</dd></div>
+      <div><dt>Don't use it for banking or important accounts</dt><dd>On a Mac, Peak is only as secure as the WebKit in your macOS, and macOS 12 no longer gets fixes for it. Keep another browser for anything involving money or your main email.</dd></div>
+      <div><dt>It's young</dt><dd>So far it has been used on one 2017 MacBook Air. Expect bugs. Some new websites won't work on an old Mac.</dd></div>
+      <div><dt>Your computer will be suspicious</dt><dd>Peak isn't signed, because certificates cost money and this is free. So you'll see a warning. The code is public, and you can read it or build it yourself.</dd></div>
       <div><dt>YouTube ads</dt><dd>Peak removes them. That is against YouTube's terms, and you can turn it off.</dd></div>
     </dl>
   </section>
 
   <section class="wrap split" id="install">
-    <h2>Install</h2>
+    <h2>Install it</h2>
     <div>
+      <h3>Mac</h3>
       <ol>
         <li>Open <code>Peak.zip</code> and drag Peak into your Applications folder.</li>
         <li>Right-click Peak, choose <b>Open</b>, then <b>Open</b> again. You only do this once.</li>
         <li>On macOS 15 or later, double-click Peak first. Then go to System Settings, Privacy &amp; Security, and click <b>Open Anyway</b>.</li>
       </ol>
-      <p class="get"><a class="download" href="Peak.zip" download>Download Peak for Mac</a><span>To remove it, delete the app and the folder <code>~/Library/Application Support/Peak</code>.</span></p>
+      <p class="get"><a class="download" href="Peak.zip" download>Download for Mac</a><span>Breaking up? Delete the app and the folder <code>~/Library/Application Support/Peak</code>.</span></p>
     </div>
   </section>
 </main>
 
 <footer class="wrap">
-  <p>Peak has no account, no sync and no analytics, and neither does this page.</p>
+  <p>Peak has no account, no sync and no analytics. This page doesn't either. We have no idea you're here. Hi.</p>
   <p><a href="https://github.com/BhavyaSharma69/peak-browser">Source code</a><a href="https://github.com/BhavyaSharma69/peak-browser/issues">Report a bug</a><a href="https://github.com/BhavyaSharma69/peak-browser/blob/main/LICENSE">MIT licence</a><a href="https://github.com/BhavyaSharma69/peak-browser/blob/main/THIRD-PARTY-NOTICES.md">Libraries used</a></p>
   <p class="small">Mac and macOS are trademarks of Apple Inc. YouTube and Gmail are trademarks of Google LLC. Peak isn't connected to either company.</p>
 </footer>

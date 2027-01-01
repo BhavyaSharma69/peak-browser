@@ -432,8 +432,9 @@ mod tests {
         let mut css = String::new();
         for t in theme::ALL {
             theme::set(t);
-            let dark = t.is_dark(false);
-            let f = Facts { hour: 11, memory: 196_000_000, asleep: 3, tabs: 7, battery: Some((64, true)), local: 1_798_800_000, bookmarks: &pages, ..Default::default() };
+            // The website is always dark, and it's always late there.
+            let dark = true;
+            let f = Facts { dark, hour: 22, memory: 196_000_000, asleep: 3, tabs: 7, battery: Some((64, true)), local: 1_798_800_000, bookmarks: &pages, ..Default::default() };
             let mut html = page(&Settings { backup_path: "x".into(), ..Default::default() }, &f);
             // The real icons come from the browser. Here the letters stay.
             while let Some(i) = html.find("<img ") {

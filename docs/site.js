@@ -1,14 +1,14 @@
 // Switches the theme of this page and of the browser window in it.
 const themes = [
-  ['standard', 'Standard', 'Mountains that follow the time of day.'],
-  ['basic', 'Basic', 'Flat, grey and perfectly still.'],
-  ['antique', 'Antique', 'Paper, ink and a brass orrery.'],
-  ['brainfuck', 'Brainfuck', 'A terminal that also runs the programming language.'],
-  ['chill', 'Chill', 'A slow sunset by the sea.'],
-  ['cool', 'Cool', 'Loud, with memes you can edit.'],
-  ['blueprint', 'Blueprint', 'Peak, drawn up by an engineer.'],
-  ['cockpit', 'Cockpit', 'Gauges for memory and battery.'],
-  ['blackboard', 'Blackboard', 'Chalk, and a new equation each day.'],
+  ['standard', 'Standard', 'Mountains that follow the time of day. It is night here, always.'],
+  ['basic', 'Basic', 'Flat, grey, and does not move. A personality type.'],
+  ['antique', 'Antique', 'For browsing memes like it is 1887.'],
+  ['brainfuck', 'Brainfuck', 'You will look like you are hacking. You are reading Reddit.'],
+  ['chill', 'Chill', 'Breathe. The assignment is due tomorrow, not today.'],
+  ['cool', 'Cool', 'Loud. The memes are in a file, so you can replace them when they get cringe.'],
+  ['blueprint', 'Blueprint', 'Measure twice, load once.'],
+  ['cockpit', 'Cockpit', 'This is your captain speaking. You have too many tabs.'],
+  ['blackboard', 'Blackboard', 'A new equation each day. There will be a quiz.'],
 ];
 const group = document.querySelector('.themes');
 const page = document.querySelector('.page'), bar = document.querySelector('.bar');
