@@ -13,19 +13,22 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon.png?98c71926">
 <link rel="preload" href="img/archivo.woff2?0726eb3c" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css?40197a4d">
-<noscript><style>.pick,.window,.os,.sw-controls,.sw-pad,.sw-how,.demo .win~.win,.sum,.door{display:none!important}.list .who::after{transform:none!important}</style></noscript>
+<link rel="stylesheet" href="site.css?6ecf4d4e">
+<noscript><style>.pick,.window,.os,.sw-controls,.sw-pad,.sw-how,.demo .win~.win,.sum,.door,.tabs,.torch{display:none!important}.list .who::after{transform:none!important}</style></noscript>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
 
+<div class="laser" aria-hidden="true"></div><div class="dark" aria-hidden="true"></div>
+<p class="nap" role="status"></p>
+
 <main id="main">
 <section class="hero" id="top">
-  <div class="gold" role="img" aria-label="Peak, in liquid gold over a red floor"><canvas></canvas></div>
-  <nav aria-label="Main"><a href="#dress">Dress code</a><a href="#rules">House rules</a><a href="#in">Get in</a></nav>
+  <div class="gold" role="img" aria-label="Peak, in black glass with gold light on it"><canvas></canvas></div>
+  <nav aria-label="Main"><button type="button" class="torch" aria-pressed="false">Lights off</button><a href="#rules">House rules</a><a href="#in">Get in</a></nav>
   <div class="wrap">
-    <h1>Everyone else <br>is just browsing.</h1>
+    <h1>Everyone else is just browsing.</h1>
     <div>
-      <p>Peak is a whole web browser in 1.4&nbsp;MB. No ads, no account, no newsletter. It's free, because you can't buy cool.</p>
+      <p>A whole web browser in 1.4&nbsp;MB. No ads, no account. Free, because you can't buy cool.</p>
       <div class="get">
         <a class="btn mac" href="Peak.zip" download>Download for Mac</a>
         <a class="btn win" href="Peak-Windows.zip" download>Download for Windows</a>
@@ -43,6 +46,15 @@
   </div>
 </section>
 
+<section class="tabs">
+  <div class="wrap">
+    <h2><output class="awake">3</output> of 47 tabs awake</h2>
+    <p>Go on, try to keep them all up.</p>
+  </div>
+  <div class="bars" aria-hidden="true"></div>
+  <div class="wrap"><p class="after">Peak lets a tab sleep after five minutes and gives you the memory back. The gold three never do: the one you're in, the music, and the essay you said you'd finish.</p></div>
+</section>
+
 <section class="list">
   <div class="wrap">
     <h2>Not on the list</h2>
@@ -54,7 +66,6 @@
       <div><dt><span class="who">Idle tabs</span></dt><dd>Five minutes without a look and they're asleep, and your memory is yours again. Click one and it's back.</dd></div>
       <div><dt><span class="who">Your details</span></dt><dd>We don't check ID. No account, no sync, no analytics.</dd></div>
     </dl>
-    <p class="on-it"><b>On the list:</b> the tab you're in, the music, and the essay you said you'd finish. Those stay awake.</p>
   </div>
 </section>
 
@@ -173,7 +184,7 @@
     <div class="wall">
       <figure class="m-pie">
         <figcaption>What your laptop fan is doing</figcaption>
-        <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#b80f1e"/><path fill="#e9b44c" d="M100 100V8a92 92 0 0 1 17.2 1.6z"/></svg>
+        <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#1f1f23"/><path fill="#e5182b" d="M100 100V8a92 92 0 0 1 17.2 1.6z"/></svg>
         <ul><li><i></i>Cooling the laptop</li><li><i></i>Screaming about one tab</li></ul>
       </figure>
       <figure class="m-task">
@@ -220,10 +231,10 @@
 
 <section class="wrap exam">
   <div class="say">
-    <h2>Party trick</h2>
-    <p>The address bar does sums, and it knows the physics constants. We didn't say it was a good party.</p>
+    <h2>Ask it something</h2>
+    <p>Peak's address bar does sums, and it knows the physics constants. This one also has opinions.</p>
   </div>
-  <form class="sum"><label for="sum">Try a sum</label><div><input id="sum" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" value="2*pi*sqrt(0.5/9.8)"><output for="sum"></output></div></form>
+  <form class="sum"><label for="sum">Try a sum, or “chrome”</label><div><input id="sum" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" value="2*pi*sqrt(0.5/9.8)"><output for="sum"></output></div></form>
   <dl>
     <div><dt>Citations</dt><dd>Copies the page you're reading as BibTeX or APA.</dd></div>
     <div><dt>Highlights and notes</dt><dd>Still there when you come back to the page.</dd></div>
@@ -279,5 +290,5 @@
     <p class="fine">Mac and macOS are trademarks of Apple Inc. Windows is a trademark of Microsoft. YouTube and Gmail are trademarks of Google LLC. Peak isn't connected to any of them.</p>
   </div>
 </footer>
-<script src="site.js?46b522f8"></script>
+<script src="site.js?0901c135"></script>
 </html>

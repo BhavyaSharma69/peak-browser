@@ -8,7 +8,7 @@ W,H,S=1600,620,2
 with P() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox']); g=b.new_page(viewport={'width':W*S,'height':H*S}); g.goto('file://'+OUT+'archivo-OFL.txt')
     import base64; f=base64.b64encode(open(OUT+'archivo.woff2','rb').read()).decode()
-    g.set_content(f'<style>@font-face{{font-family:A;src:url(data:font/woff2;base64,{f});font-weight:100 900;font-stretch:62% 125%}}body{{margin:0;background:#000;color:#fff;overflow:hidden}}div{{position:absolute;left:48.35%;top:44%;transform:translate(-50%,-50%);font:900 {552*S}px/1 A;font-stretch:112%;letter-spacing:-.045em;white-space:nowrap}}</style><div>Peak</div>'); g.wait_for_timeout(900)
+    g.set_content(f'<style>@font-face{{font-family:A;src:url(data:font/woff2;base64,{f});font-weight:100 900;font-stretch:62% 125%}}body{{margin:0;background:#000;color:#fff;overflow:hidden}}div{{position:absolute;left:48.35%;top:44%;transform:translate(-50%,-50%);font:780 {528*S}px/1 A;font-stretch:125%;letter-spacing:-.05em;white-space:nowrap}}</style><div>Peak</div>'); g.wait_for_timeout(900)
     im=Image.open(io.BytesIO(g.screenshot())).convert('L')
 # soften the corners first, so they look poured and not cut
 im=im.filter(ImageFilter.GaussianBlur(9*S)).point(lambda v:max(0,min(255,(v-118)*14))).filter(ImageFilter.GaussianBlur(1.2*S))

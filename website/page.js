@@ -42,6 +42,63 @@
   choose(ask, judge);
   judge(ask.children[1]);
 
+  // ---- lights off: everything is black but a circle around the cursor
+  const torch = $('.torch'), dark = $('.dark');
+  const switchTo = off => { root.classList.toggle('off', off); torch.setAttribute('aria-pressed', off); torch.textContent = off ? 'Lights on' : 'Lights off'; };
+  torch.addEventListener('click', () => switchTo(!root.classList.contains('off')));
+  addEventListener('keydown', e => { if (e.key === 'Escape') switchTo(false); });
+  addEventListener('pointermove', e => { dark.style.setProperty('--x', e.clientX + 'px'); dark.style.setProperty('--y', e.clientY + 'px'); }, { passive: true });
+  addEventListener('scroll', () => $('.laser').style.setProperty('--p', scrollY / Math.max(1, root.scrollHeight - innerHeight)), { passive: true });
+
+  // ---- leave the page alone and it sleeps, like a tab in Peak
+  const nap = $('.nap'), title = document.title;
+  let bed;
+  const stir = () => {
+    clearTimeout(bed);
+    if (root.classList.contains('asleep')) { root.classList.remove('asleep'); nap.textContent = ''; }
+    bed = setTimeout(() => {
+      if (document.activeElement === $('#sum') || document.hidden) return;
+      nap.textContent = 'This page fell asleep. Peak tabs get five minutes. You got one.';
+      root.classList.add('asleep');
+    }, 60000);
+  };
+  for (const e of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'focus']) addEventListener(e, stir, { passive: true });
+  stir();
+  let back;
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(back);
+    document.title = document.hidden ? 'zzz' : 'Oh, you’re back.';
+    if (!document.hidden) { back = setTimeout(() => { document.title = title; }, 2500); stir(); }
+  });
+
+  // ---- 47 tabs. Touch one and it wakes up. Leave it and it doesn't stay.
+  const bars = $('.bars'), awake = $('.awake'), kept = new Set([8, 23, 38]);
+  const tabs47 = Array.from({ length: 47 }, (_, i) => { const e = document.createElement('i'); if (kept.has(i)) e.className = 'kept'; bars.append(e); return { e, v: kept.has(i) ? .55 : 0, goal: 0 }; });
+  let busy = false, before = 0;
+  const settle = now => {
+    const dt = Math.min(.05, (now - before) / 1000 || .016); before = now;
+    let up = 0, moving = false;
+    tabs47.forEach((t, i) => {
+      const rest = kept.has(i) ? .55 : 0;
+      t.v = t.goal > t.v ? t.v + (t.goal - t.v) * Math.min(1, dt * 16) : Math.max(rest, t.v - dt * .30);
+      t.goal = 0;
+      if (t.v > .06) up++;
+      if (t.v > rest + .001) moving = true;
+      t.e.style.setProperty('--v', t.v.toFixed(3));
+    });
+    awake.textContent = up;
+    busy = moving;
+    if (moving) requestAnimationFrame(settle);
+  };
+  const touch = e => {
+    const b = bars.getBoundingClientRect(), at = (e.clientX - b.left) / b.width * 47 - .5;
+    tabs47.forEach((t, i) => { t.goal = Math.max(t.goal, Math.exp(-((i - at) ** 2) / 5)); });
+    if (!busy) { busy = true; before = performance.now(); requestAnimationFrame(settle); }
+  };
+  bars.addEventListener('pointermove', touch);
+  bars.addEventListener('pointerdown', touch);
+  tabs47.forEach(t => t.e.style.setProperty('--v', t.v));
+
   // ---- names get crossed off as you read down the list
   const cross = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('out'); cross.unobserve(e.target); } }), { rootMargin: '0px 0px -22% 0px' });
   $$('.who').forEach(w => cross.observe(w));
@@ -118,7 +175,12 @@
     return i === t.length ? v : NaN;
   };
   const field = $('#sum'), out = $('.sum output');
-  const tell = () => { const v = sum(field.value); out.textContent = Number.isFinite(v) ? '= ' + Number(v.toPrecision(10)) : field.value.trim() ? 'not a sum yet' : ''; out.classList.toggle('no', !Number.isFinite(v)); };
+  const replies = { chrome: 'Who?', safari: 'Lovely icon.', edge: 'Nobody typed that on purpose.', firefox: 'Respect.', opera: 'Still going?', brave: 'Are you, though?', peak: 'Present.', hi: 'You’re early.', hello: 'You’re early.', help: 'No.', why: 'Why not.', 'am i cool': 'Download it and we’ll talk.', google: 'Ask it yourself.', penguin: 'He doesn’t work here anymore.', razorbill: 'We don’t talk about him.', falcon: 'Let go in the first round.', love: 'Error 404.', '42': 'You’ve read one book.', 'i love you': 'Get in line.' };
+  const tell = () => {
+    const said = field.value.trim().toLowerCase().replace(/[?!.]+$/, ''), v = sum(field.value), ok = Number.isFinite(v), quip = Object.hasOwn(replies, said) && replies[said];
+    out.textContent = quip || (ok ? '= ' + Number(v.toPrecision(10)) : said ? 'not a sum yet' : '');
+    out.classList.toggle('no', !ok && !quip);
+  };
   field.addEventListener('input', tell);
   $('.sum').addEventListener('submit', e => e.preventDefault());
   tell();

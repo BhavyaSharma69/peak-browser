@@ -1,8 +1,8 @@
 @font-face{font-family:Archivo;src:url(img/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-/* Black, gold and red. */
-:root{--sky:#000;--sky-low:#1a0d07;--far:#5a3314;--mid:#241710;--near:#120c08;--ground:#000;--snow:#f6e7c4;--snow-shade:#c9ab72;
---ink:#f8ecd0;--dim:#b8a27b;--panel:#120c08;--line:#3a291a;--action:#e9b44c;--on-action:#1a0d00;--glow:#ffd98a;--red:#b80f1e;
---r:.35;--head:Archivo,"Arial Narrow",system-ui,sans-serif;--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);color-scheme:dark}
+/* Black. Gold and red are only ever light. */
+:root{--sky:#000;--sky-low:#0c0c0d;--far:#2b2b2f;--mid:#17171a;--near:#0e0e10;--ground:#000;--snow:#dcd8cf;--snow-shade:#8d8a84;
+--ink:#ebe8e1;--dim:#94918b;--panel:#0c0c0e;--line:#232327;--action:#dcae52;--on-action:#120b00;--glow:#e9c87f;--red:#e5182b;
+--r:.35;--head:Archivo,system-ui,sans-serif;--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);color-scheme:dark}
 /* The nine themes, for the small pictures */
 [data-theme=standard]{--sky:#0b1b33;--far:#31577c;--mid:#1f3f5e;--snow:#e9f2f8;--snow-shade:#a9c4da;--glow:#ffd98a}
 [data-theme=basic]{--sky:#1b1c1f;--sky-low:#3b3d42;--far:#44474d;--mid:#33353a;--near:#26282c;--ground:#1b1c1f;--snow:#f1f1f1;--snow-shade:#b9bbbf;--ink:#f3f3f4;--dim:#b4b6bb;--panel:#2b2d31;--line:#54575e;--action:#e8e8ea;--on-action:#1b1c1f;--glow:#ffffff;--rope:#9a9da4}
