@@ -181,3 +181,7 @@ If a site looks broken, click the shield to allow ads there, then check that the
 - `assets/`: block list, page scripts, icon.
 
 Your data is in `~/Library/Application Support/Peak`. Delete that folder to start fresh.
+
+## Licence
+
+Peak is under the [MIT licence](LICENSE). Parts by others keep their own, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The website's Archivo font is under the [Open Font License](docs/img/archivo-OFL.txt).

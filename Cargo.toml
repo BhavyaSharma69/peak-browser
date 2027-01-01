@@ -1,6 +1,7 @@
 [package]
 name = "peak"
 version = "5.5.0"
+license = "MIT"
 edition = "2021"
 description = "A light web browser for old Macs"
 
