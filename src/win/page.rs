@@ -659,6 +659,10 @@ impl App {
                 }
             }),
             "trail" | "swipe?" | "swipe" if active => self.swipe(id, url, kind, rest),
+            "held" if active && core::is_video(&url) && self.st(|s| s.settings.swipes) => {
+                self.eval(id, "globalThis.peakWaiting=true");
+                self.say("Space plays this one instead");
+            }
             "held" if active => self.say("Another tab is playing. Press play to hear both"),
             "ended" => self.st(|s| {
                 // Wait a little before the next one: a playlist goes on by itself.
@@ -775,6 +779,7 @@ impl App {
                 core::Ahead {
                     up: if home { back.then(|| "Back".into()) } else { Some("YouTube home".into()) },
                     next: core::swipe_to(l, id, true).map(|_| if home { "To the video" } else { "Next video" }.into()),
+                    close: !home,
                     ..Default::default()
                 }
             } else {
@@ -788,6 +793,31 @@ impl App {
             };
             self.eval(id, &format!("globalThis.peakSwipe&&peakSwipe({})", core::json(&ahead)));
             return;
+        }
+        if rest == "play" {
+            let others: Vec<u64> = self.st(|s| {
+                let loud = s.tabs.iter_mut().filter(|t| t.id != id && t.heard);
+                loud.map(|t| {
+                    t.heard = false;
+                    t.id
+                }).collect()
+            });
+            for o in others {
+                self.eval(o, "globalThis.peakHold&&peakHold()");
+            }
+            self.sound_changed(false);
+            self.eval(id, "globalThis.peakBusy=false;document.querySelector('video')?.play()");
+            return;
+        }
+        if rest == "close" {
+            // Away first, so that closing doesn't wake the next one on the way.
+            let to = stack.as_ref().map(|l| l[0].0).filter(|h| *h != id).or(parent);
+            return self.later(move |a| {
+                if let Some(to) = to {
+                    a.select(to);
+                }
+                a.close(id);
+            });
         }
         if let Some(to) = stack.as_ref().and_then(|l| core::swipe_to(l, id, rest == "next")) {
             return self.later(move |a| a.select(to));

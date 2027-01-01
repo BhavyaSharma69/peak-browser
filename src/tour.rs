@@ -89,7 +89,7 @@ fn steps(win: bool) -> Vec<Step> {
         list.push(Step {
             title: "Close videos one at a time",
             text: "The × on the YouTube tab closes one video, and the ones you have watched go first. Ctrl-click the × to close them all.",
-            also: "On a touchpad, two fingers to the right lead to the YouTube home page, and to the left to the next video.",
+            also: "On a touchpad, swipe back for the YouTube home page and forward for the next video. Space plays it instead of the other. Ctrl and swipe back closes it.",
             demo: window(
                 "<span class=\"yt on\" style=\"width:64%\"><i></i>YouTube<em style=\"right:38px\">3</em><em class=m-less style=\"right:38px\">2</em><svg viewBox=\"0 0 10 10\" style=\"position:absolute;right:14px;top:10px;width:10px;stroke:var(--fg)\"><path d=\"M1 1l8 8M9 1 1 9\"/></svg></span>",
                 HOME,

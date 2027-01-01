@@ -4,31 +4,32 @@
 (() => {
   const say = m => { try { webkit.messageHandlers.peak.postMessage(m); } catch {} };
   const host = location.hostname.replace(/^www\./, '');
-  // Where items are, on sites whose lists are known: [site, its items, the link in one, a word for it]
+  // Where items are, on sites whose lists are known: [site, its items, the link in
+  // one, a word for it, what its address looks like, and that of the list]
   const lists = [
     [/^google\.[a-z.]+$/, '#rso h3, #search h3', null, 'result'],
     [/^scholar\.google\./, '.gs_rt', 'a', 'paper'],
     [/(^|\.)bing\.com$/, '#b_results > li.b_algo', 'h2 a', 'result'],
     [/(^|\.)duckduckgo\.com$/, 'article[data-testid=result], .result', 'a[data-testid=result-title-a], a.result__a', 'result'],
-    [/^search\.brave\.com$/, '#results .snippet[data-type=web]', 'a', 'result'],
+    [/^search\.brave\.com$/, '#results .snippet[data-type=web], #results .snippet:not(.standalone)', 'a[href^=http]', 'result'],
     [/(^|\.)reddit\.com$/, 'shreddit-post, .thing.link', 'a[slot=full-post-link], a[slot=title], a.title', 'post'],
     [/^news\.ycombinator\.com$/, '.titleline', 'a', 'story'],
     [/(^|\.)amazon\.[a-z.]+$/, '[data-component-type=s-search-result]', 'a[href*="/dp/"]', 'product'],
     [/(^|\.)flipkart\.com$/, 'div[data-id]', 'a[href*="/p/"]', 'product'],
     [/(^|\.)arxiv\.org$/, 'dl#articles > dt, li.arxiv-result', 'a[title=Abstract], .list-title a', 'paper'],
     [/(^|\.)(stackoverflow|stackexchange|superuser|serverfault)\.com$/, '.s-post-summary', '.s-post-summary--content-title a, h3 a', 'question'],
-    [/^github\.com$/, '[class*="IssueRow"], .js-issue-row, [data-testid=results-list] > div', 'a[data-testid=issue-pr-title-link], a.js-navigation-open, .search-title a', 'item'],
+    [/^github\.com$/, 'main a[href*="/issues/"], main a[href*="/pull/"]', null, 'item', /\/(issues|pull)\/\d+$/, /\/(issues|pulls)\/?$/],
   ].find(l => l[0].test(host));
   const id = u => {
     const dp = u.pathname.match(/\/dp\/(\w{10})/);
     return dp ? dp[1] : u.origin + u.pathname + (u.pathname.length > 14 ? '' : u.search);
   };
   const items = () => {
-    if (!lists) return [];
+    if (!lists || lists[5] && !lists[5].test(location.pathname)) return [];
     const seen = new Set(), out = [];
     for (const box of document.querySelectorAll(lists[1])) {
       const a = lists[2] ? box.querySelector(lists[2]) : box.closest('a');
-      if (!a || !/^https?:$/.test(a.protocol) || out.length > 99) continue;
+      if (!a || !/^https?:$/.test(a.protocol) || lists[4] && !lists[4].test(a.pathname) || out.length > 99) continue;
       const key = id(a);
       if (!seen.has(key)) { seen.add(key); out.push({ key, url: a.href }); }
     }
@@ -95,7 +96,7 @@
   globalThis.peakSwipe = a => { answer = a; };
 
   addEventListener('wheel', e => {
-    if (e.deltaMode || e.shiftKey || e.ctrlKey || e.altKey) return;
+    if (e.deltaMode || e.shiftKey || e.altKey || e.ctrlKey && !e.deltaX) return; // Ctrl and up or down is zoom
     clearTimeout(idle);
     idle = setTimeout(reset, 180); // a swipe ends when nothing comes any more, coasting included
     if (over) return;
@@ -113,7 +114,7 @@
     if (e.defaultPrevented || dy > Math.abs(dx)) { over = true; hide(); return; }
     if (!answer) return;
     const forward = dx > 0;
-    const close = !forward && e.metaKey && answer.up && answer.close;
+    const close = !forward && (e.metaKey || e.ctrlKey) && answer.up && answer.close;
     const text = forward ? answer.next || (answer.own && page && 'Next page') : close ? 'Close and go back' : answer.up;
     if (!text) { hide(); return; }
     const part = Math.min(1, Math.abs(dx) / FAR);
@@ -124,4 +125,14 @@
     else say('swipe|' + (forward ? 'next' : close ? 'close' : 'back'));
   }, { passive: true });
   addEventListener('pageshow', reset);
+
+  // On Windows, a video that waits because another one plays. Space swaps them.
+  addEventListener('keydown', e => {
+    if (!globalThis.peakWaiting || e.code !== 'Space' || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    globalThis.peakWaiting = false;
+    say('swipe|play');
+  }, true);
 })();
