@@ -2,15 +2,19 @@
 
 ![Peak's new tab page with a mountain landscape](docs/img/share.png)
 
-A light web browser for old Macs, written in Rust. [Website and download](https://bhavyasharma69.github.io/peak-browser/)
+A light web browser for old Macs, and now for Windows, written in Rust. [Website and download](https://bhavyasharma69.github.io/peak-browser/)
 
-It uses WebKit, the engine already inside macOS, so the app itself is 1.4 MB.
+It uses the web engine your computer already has, WebKit on a Mac and WebView2 on Windows, so the app itself is under 1.5 MB.
 
 ## Run it
 
-**Quick way:** download Peak from [the website](https://bhavyasharma69.github.io/peak-browser/), open the zip, right-click `Peak.app`, choose **Open**, then **Open** again. macOS asks because the app isn't from the App Store.
+**Mac:** download Peak from [the website](https://bhavyasharma69.github.io/peak-browser/), open the zip, right-click `Peak.app`, choose **Open**, then **Open** again. macOS asks because the app isn't from the App Store.
 
-**Build it yourself:** open Terminal, type `cd ` with a space after it, drag this folder in, press Return, then run:
+**Windows 10 or 11 (beta):** download `Peak-Windows.zip`, extract it and open `Peak.exe`. Windows warns you because the app isn't signed: choose **More info**, then **Run anyway**.
+
+**Build it yourself on Windows:** install Rust, then run `cargo build --release` in this folder. The app is `target\release\peak.exe`.
+
+**Build it yourself on a Mac:** open Terminal, type `cd ` with a space after it, drag this folder in, press Return, then run:
 
     bash build.sh
 
@@ -24,6 +28,14 @@ The script tells you if Apple's command line tools or Rust are missing.
 - After a restart, only the tab you were on loads.
 
 A tab stays awake while it plays sound, holds text you typed, or you choose **Tabs > Keep This Tab Awake**.
+
+## Windows (beta)
+
+The Windows version has the same tabs, stacks, themes, loading screens, YouTube player, queue, ad blocking, dark websites, notes, citations, reading list and history search. Use Ctrl where this page says ⌘.
+
+Not there yet: swipes, the command bar, split view, peek, the mini player, the Google account ladder, focus mode, and Peak's own encrypted passwords and backup. WebView2 saves passwords instead, and you can turn that off in Settings.
+
+It is tested by a script on a Windows machine at GitHub (`wintest/`), which also takes screenshots. No one has used it daily yet.
 
 ## New in 5.6
 
@@ -182,9 +194,10 @@ If a site looks broken, click the shield to allow ads there, then check that the
 - `src/study.rs`: sums, citations, notes, page search.
 - `src/vault.rs`: encryption of passwords and backups.
 - `src/mac.rs` and `src/mac/extras.rs`: window, tabs, menus and WebKit.
+- `src/win.rs` and `src/win/`: the same for Windows, with WebView2.
 - `assets/`: block list, page scripts, icon.
 
-Your data is in `~/Library/Application Support/Peak`. Delete that folder to start fresh.
+Your data is in `~/Library/Application Support/Peak`, or `%LOCALAPPDATA%\Peak` on Windows. Delete that folder to start fresh.
 
 ## Licence
 

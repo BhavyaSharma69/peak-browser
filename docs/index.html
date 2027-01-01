@@ -24,7 +24,7 @@
     <h1><span>Your laptop isn't old.</span> <span>Your browser is hungry.</span></h1>
     <div class="pitch">
       <p>Peak is a whole web browser in 1.4 MB. That's smaller than the photo of your lunch. Tabs you forgot about fall asleep, like you in an 8 am lecture.</p>
-      <p class="get" id="get"><a class="download" href="Peak.zip" download>Download for Mac</a><span>Free. Intel Macs with macOS 12 or later. No account, no newsletter, no feelings survey.</span></p>
+      <p class="get" id="get"><span class="downloads"><a class="download" href="Peak.zip" download>Download for Mac</a><a class="download" href="Peak-Windows.zip" download>Download for Windows (beta)</a></span><span>Free. Intel Macs with macOS 12 or later, or a PC with Windows 10 or 11. No account, no newsletter, no feelings survey.</span></p>
     </div>
   </section>
 
@@ -87,8 +87,9 @@
   <section class="wrap split" id="before">
     <h2>Okay, serious face</h2>
     <dl>
-      <div><dt>Don't use it for banking or important accounts</dt><dd>On a Mac, Peak is only as secure as the WebKit in your macOS, and macOS 12 no longer gets fixes for it. Keep another browser for anything involving money or your main email.</dd></div>
-      <div><dt>It's young</dt><dd>So far it has been used on one 2017 MacBook Air. Expect bugs. Some new websites won't work on an old Mac.</dd></div>
+      <div><dt>Don't use it for banking or important accounts</dt><dd>On a Mac, Peak is only as secure as the WebKit in your macOS, and macOS 12 no longer gets fixes for it. On Windows the engine updates itself, but Peak around it is new and nobody has audited it. Keep another browser for anything involving money or your main email.</dd></div>
+      <div><dt>It's young</dt><dd>The Mac version has been used on one 2017 MacBook Air. The Windows version has been tested by a robot on a rented PC, and by zero humans. Be the first human. Expect bugs, and some new websites won't work on an old Mac.</dd></div>
+      <div><dt>Windows is still catching up</dt><dd>It doesn't have these Mac features yet: two-finger swipes, the command bar, split view, link previews, the mini player, the Google account list, and the encrypted password and backup files.</dd></div>
       <div><dt>Your computer will be suspicious</dt><dd>Peak isn't signed, because certificates cost money and this is free. So you'll see a warning. The code is public, and you can read it or build it yourself.</dd></div>
       <div><dt>YouTube ads</dt><dd>Peak removes them. That is against YouTube's terms, and you can turn it off.</dd></div>
     </dl>
@@ -104,6 +105,13 @@
         <li>On macOS 15 or later, double-click Peak first. Then go to System Settings, Privacy &amp; Security, and click <b>Open Anyway</b>.</li>
       </ol>
       <p class="get"><a class="download" href="Peak.zip" download>Download for Mac</a><span>Breaking up? Delete the app and the folder <code>~/Library/Application Support/Peak</code>.</span></p>
+      <h3>Windows</h3>
+      <ol>
+        <li>Right-click <code>Peak-Windows.zip</code>, choose <b>Extract All</b>, and put <code>Peak.exe</code> anywhere you like. There is no installer. That's the whole app.</li>
+        <li>Open it. Windows will say it protected your PC, from us. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+        <li>If Peak asks for WebView2, let it open Microsoft's page and install it from there. Windows 11 already has it.</li>
+      </ol>
+      <p class="get"><a class="download" href="Peak-Windows.zip" download>Download for Windows (beta)</a><span>Breaking up? Delete <code>Peak.exe</code> and the folder <code>%LOCALAPPDATA%\Peak</code>.</span></p>
     </div>
   </section>
 </main>
@@ -111,7 +119,7 @@
 <footer class="wrap">
   <p>Peak has no account, no sync and no analytics. This page doesn't either. We have no idea you're here. Hi.</p>
   <p><a href="https://github.com/BhavyaSharma69/peak-browser">Source code</a><a href="https://github.com/BhavyaSharma69/peak-browser/issues">Report a bug</a><a href="https://github.com/BhavyaSharma69/peak-browser/blob/main/LICENSE">MIT licence</a><a href="https://github.com/BhavyaSharma69/peak-browser/blob/main/THIRD-PARTY-NOTICES.md">Libraries used</a></p>
-  <p class="small">Mac and macOS are trademarks of Apple Inc. YouTube and Gmail are trademarks of Google LLC. Peak isn't connected to either company.</p>
+  <p class="small">Mac and macOS are trademarks of Apple Inc. Windows is a trademark of Microsoft. YouTube and Gmail are trademarks of Google LLC. Peak isn't connected to any of them.</p>
 </footer>
 <script src="site.js"></script>
 </html>

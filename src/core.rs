@@ -187,6 +187,24 @@ pub fn clean_name(s: &str) -> String {
     one.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(30).collect::<String>().trim_end().to_string()
 }
 
+/// Words for this computer. Everything is written for the Mac, so on Windows the
+/// keys and a few names change.
+pub fn words(s: &str) -> String {
+    if cfg!(windows) { windows_words(s) } else { s.to_string() }
+}
+
+fn windows_words(s: &str) -> String {
+    let mut out = s.to_string();
+    for (a, b) in [
+        ("⌘[", "Alt+Left"), ("⌘]", "Alt+Right"), ("⌘-click", "Ctrl-click"), ("⇧⌘", "Ctrl+Shift+"), ("⌥⌘", "Ctrl+Alt+"), ("⌘", "Ctrl+"),
+        ("Encrypted on this Mac, with the key in your Keychain.", "Windows keeps them encrypted for your account."),
+        ("if macOS is set to reduce motion", "if Windows has animations turned off"), ("on macOS WebKit", "on Windows, with WebView2"),
+    ] {
+        out = out.replace(a, b);
+    }
+    out
+}
+
 /// A page script without its comments and indentation. Every frame of every page
 /// reads these scripts, so each line less counts many times.
 pub fn slim(js: &str) -> String {
@@ -749,6 +767,40 @@ pub fn big_rules(texts: &[String]) -> String {
     serde_json::Value::Array(rules).to_string()
 }
 
+/// Domains to refuse, for engines without rule lists of their own.
+pub struct Refuse(std::collections::HashSet<String>);
+
+impl Refuse {
+    pub fn new(texts: &[String]) -> Refuse {
+        let (mut block, mut allow) = (BTreeSet::new(), BTreeSet::new());
+        for t in texts {
+            let (b, a) = parse_list(t);
+            block.extend(b);
+            allow.extend(a);
+        }
+        Refuse(parse_domains(BLOCKLIST).into_iter().chain(block.into_iter().filter(|d| !allow.contains(d))).collect())
+    }
+    /// Only for requests to other sites than the page itself.
+    pub fn refuses(&self, url: &str, page: &str) -> bool {
+        let (Some(to), Some(from)) = (site(url), site(page)) else { return false };
+        if same_site(&to, &from) {
+            return false;
+        }
+        let mut d = to.as_str();
+        loop {
+            if self.0.contains(d) {
+                return true;
+            }
+            match d.split_once('.') {
+                Some((_, rest)) if rest.contains('.') => d = rest,
+                _ => return url.starts_with("https://www.facebook.com/tr"),
+            }
+        }
+    }
+}
+
+pub const AD_CSS: &str = "ins.adsbygoogle,.adsbygoogle,iframe[id^=google_ads_iframe],div[id^=google_ads_iframe],div[id^=div-gpt-ad],div[id^=taboola-],.trc_related_container,.OUTBRAIN,amp-ad{display:none!important}";
+
 /// WebKit content blocker rules as JSON.
 pub fn ad_rules(extra: &str, allowed_sites: &BTreeSet<String>) -> String {
     use serde_json::json;
@@ -822,13 +874,15 @@ pub fn escape(s: &str) -> String {
 
 const STYLE: &str = include_str!("../assets/pages.css");
 pub const SETTINGS: &str = "peak://settings";
+/// Asks for your name, where there is no better place to ask.
+pub const WELCOME: &str = "peak://welcome";
 pub const PASSWORDS: &str = "peak://passwords";
 pub const NOTES: &str = "peak://notes";
 pub const READING: &str = "peak://reading";
 
 /// Built-in pages whose buttons may do things. Saved articles are not among them.
 pub fn has_controls(url: &str) -> bool {
-    [SETTINGS, PASSWORDS, NOTES, READING].contains(&url.trim_end_matches('/'))
+    [SETTINGS, PASSWORDS, NOTES, READING, WELCOME].contains(&url.trim_end_matches('/'))
 }
 
 /// Undoes the encoding of a form value.
@@ -1101,6 +1155,9 @@ pub fn landscape(s: &Sky, night: bool) -> String {
 
 /// Each control is a link to peak://set/…, which only built-in pages may follow.
 fn settings_page(s: &Settings, f: &Facts) -> String {
+    // What only the Mac version can do so far.
+    const WIN: bool = cfg!(windows);
+    let mac = |row: String| if WIN { String::new() } else { row };
     let switch = |name: &str, about: &str, key: &str, on: bool| {
         format!(
             "<div class=row><div><b>{name}</b><small>{about}</small></div>\
@@ -1141,27 +1198,29 @@ fn settings_page(s: &Settings, f: &Facts) -> String {
         switch("Skip sponsors in YouTube videos", "Times come from SponsorBlock, which viewers fill in.", "sponsors", s.sponsors),
         pick("Battery saver at", "Tabs sleep after 1 minute and only 2 stay awake.", "saver", s.saver.into(),
             &[("Off", 0), ("20%", 20), ("40%", 40), ("Always on battery", 100)]),
-        "</div><h2>Backup</h2><div class=card>".into(),
-        if s.backup_path.is_empty() {
+        if WIN { String::new() } else { "</div><h2>Backup</h2><div class=card>".into() },
+        if WIN {
+            String::new()
+        } else if s.backup_path.is_empty() {
             button("Backup file", "One locked file with your bookmarks, history, notes, passwords and settings.", "Choose a place…", "peak://set/backup")
         } else {
             let when = if s.backup_time == 0 { "not yet".into() } else { ago(s.backup_time) };
             button("Backup file", &format!("{}<br>Last saved: {when}. Updates itself every day.", escape(&s.backup_path)), "Back up now", "peak://set/backupnow")
                 + &button("Move or change password", "Starts a new backup file.", "Change…", "peak://set/backup")
         },
-        button("Bring everything back", "Choose a backup file and a day.", "Restore…", "peak://set/restore"),
+        mac(button("Bring everything back", "Choose a backup file and a day.", "Restore…", "peak://set/restore")),
         "</div><h2>Tabs</h2><div class=card>".into(),
         switch("Stack links under their tab", "Links to other websites open below the tab you are on. Point at a tab to see its stack.", "stack", s.stack),
         switch("One sound at a time", "A new video waits while another tab is playing. Press play on it to hear both.", "one", s.one_sound),
         switch("Play queue", "Videos you open in a new tab wait, using no memory, and start when the one before ends.", "queue", s.queue),
-        switch("Show my other Google accounts", "Under Gmail, Drive, Calendar and others. They sleep until you pick one.", "ladder", s.ladder),
+        mac(switch("Show my other Google accounts", "Under Gmail, Drive, Calendar and others. They sleep until you pick one.", "ladder", s.ladder)),
         "</div><h2>Blocking and privacy</h2><div class=card>".into(),
         switch("Block ads and trackers", "Peak refuses to load them, so pages open faster.", "ads", s.ads_blocked),
         pick("Block list", "A bigger list blocks more sites and takes longer to update.", "lists", s.lists.into(),
             &[("Small", 0), ("Normal", 1), ("Big", 2)]),
         switch("Say no to cookie pop-ups", "Presses the reject button on common ones.", "cookies", s.refuse_cookies),
         switch("Save passwords", "Encrypted on this Mac, with the key in your Keychain. Don't keep bank or email passwords here.", "logins", s.save_logins),
-        button("Your passwords", "See, copy, delete or import them.", "Open", PASSWORDS),
+        mac(button("Your passwords", "See, copy, delete or import them.", "Open", PASSWORDS)),
         switch("Remember page text", "Lets you search inside pages you've read. Leaves out mail, banks and private tabs.", "memory", s.page_memory),
         switch("Remove tracking from links", "Drops tags such as utm_source and fbclid.", "links", s.clean_links),
         button("Browsing data", "History, cookies and saved site data.", "Clear…", "peak://set/clear"),
@@ -1180,6 +1239,10 @@ fn settings_page(s: &Settings, f: &Facts) -> String {
 }
 
 pub fn page(url: &str, s: &Settings, f: &Facts) -> Option<String> {
+    built_in(url, s, f).map(|p| words(&p))
+}
+
+fn built_in(url: &str, s: &Settings, f: &Facts) -> Option<String> {
     let name = url.strip_prefix("peak://")?.trim_end_matches('/');
     let class = if f.dark { "dark" } else { "" };
     Some(match name {
@@ -1262,6 +1325,12 @@ pub fn page(url: &str, s: &Settings, f: &Facts) -> Option<String> {
                 format!("{}<p class=empty>To remove one, open it and press ⌘D again.</p>", rows(&list, false))
             };
             shell("Bookmarks", class, "", &format!("<main><h1>Bookmarks</h1>{list}</main>"))
+        }
+        "welcome" => {
+            let now = escape(s.name.as_deref().filter(|n| !n.is_empty()).unwrap_or("Your name"));
+            let title = if s.name.is_none() { "Welcome to Peak" } else { "Your name" };
+            let form = format!("<form class=seek action=\"peak://set/name\"><input name=q maxlength=30 autocomplete=off autofocus placeholder=\"{now}\" aria-label=\"Your name\"><p><button class=btn>Save</button> &nbsp; <a href=\"peak://set/name?none\">No name, thanks</a></p></form>");
+            shell(title, class, "form-action peak:", &format!("<main><h1>{title}</h1><p>What should Peak call you? It greets you with it on a new tab, and doesn't send it anywhere.</p>{form}</main>"))
         }
         "climb" => {
             let t = theme::now();
@@ -1517,6 +1586,22 @@ mod tests {
             std::fs::write(format!("{dir}/slim/{}", f.file_name().to_string_lossy()), s).unwrap();
         }
         println!("scripts {a} to {b}");
+    }
+
+    #[test]
+    fn refusing() {
+        let r = Refuse::new(&["127.0.0.1 ads.example.net\n||tracker.org^\n||fine.org^\n@@||fine.org^".into()]);
+        assert!(r.refuses("https://ads.example.net/x.js", "https://news.com/") && r.refuses("https://a.b.tracker.org/p", "https://news.com/"));
+        assert!(!r.refuses("https://fine.org/", "https://news.com/") && !r.refuses("https://www.tracker.org/", "https://tracker.org/about"));
+        assert!(!r.refuses("https://example.net/", "https://news.com/") && !r.refuses("peak://icon/a", "https://news.com/"));
+        assert!(r.refuses("https://securepubads.g.doubleclick.net/x", "https://news.com/"), "the built-in list");
+    }
+
+    #[test]
+    fn windows_has_other_keys() {
+        assert_eq!(windows_words("Back (⌘[), ⇧⌘Y, ⌥⌘W, ⌘, and ⌘-click"), "Back (Alt+Left), Ctrl+Shift+Y, Ctrl+Alt+W, Ctrl+, and Ctrl-click");
+        let p = built_in(SETTINGS, &Settings::default(), &Facts::default()).unwrap();
+        assert!(!windows_words(&p).contains('⌘') && !windows_words(&p).contains("Keychain"));
     }
 
     #[test]

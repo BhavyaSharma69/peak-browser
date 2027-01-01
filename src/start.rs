@@ -16,12 +16,12 @@ pub fn vars(t: Theme, dark: bool) -> String {
     let line = mix(c.bar, line, (strong * 1.1).min(0.9));
     let font = match t {
         Theme::Standard | Theme::Basic => "-apple-system,system-ui,Inter,sans-serif",
-        Theme::Antique => "Baskerville,\"Libre Baskerville\",Georgia,serif",
-        Theme::Brainfuck | Theme::Blueprint => "Menlo,Monaco,\"DejaVu Sans Mono\",monospace",
-        Theme::Chill => "\"Avenir Next\",Avenir,Nunito,sans-serif",
-        Theme::Cool => "Futura,\"Century Gothic\",Jost,sans-serif",
-        Theme::Cockpit => "\"Avenir Next Condensed\",\"Roboto Condensed\",\"Arial Narrow\",sans-serif",
-        Theme::Blackboard => "\"Chalkboard SE\",\"Chalkboard\",\"Comic Neue\",cursive",
+        Theme::Antique => "Baskerville,\"Libre Baskerville\",\"Palatino Linotype\",Georgia,serif",
+        Theme::Brainfuck | Theme::Blueprint => "Menlo,Monaco,Consolas,\"DejaVu Sans Mono\",monospace",
+        Theme::Chill => "\"Avenir Next\",Avenir,\"Segoe UI Variable\",\"Segoe UI\",Nunito,sans-serif",
+        Theme::Cool => "Futura,Bahnschrift,\"Century Gothic\",Jost,sans-serif",
+        Theme::Cockpit => "\"Avenir Next Condensed\",\"Bahnschrift Condensed\",\"Roboto Condensed\",\"Arial Narrow\",sans-serif",
+        Theme::Blackboard => "\"Chalkboard SE\",\"Chalkboard\",\"Segoe Print\",\"Comic Neue\",cursive",
     };
     format!(
         "body[class]{{--bg:#{bg:06x};--card:#{:06x};--fg:#{:06x};--dim:#{:06x};--line:#{line:06x};--accent:#{:06x};--on:#{:06x};--soft:#{:06x};--strip:#{:06x};--pill:#{:06x};--r:{};--font:{font}}}",

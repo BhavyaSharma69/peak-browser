@@ -1,0 +1,186 @@
+size 1240 760
+front
+wait 9000
+shot 01-welcome
+state
+type Tester
+key enter
+wait 3000
+state
+shot 02-start
+key ctrl+l
+type localhost:8123
+wait 500
+shot 03-typing
+key enter
+wait 4000
+state
+shot 04-page
+js [String(window.okk),String(window.ad),typeof globalThis.peakBusy,!!window.webkit]
+js [getComputedStyle(document.body).backgroundColor,innerWidth,innerHeight]
+js fetch('peak://history/').then(r=>r.text()).then(t=>document.title='LEAK'+t.length).catch(e=>document.title='safe')
+js location.href='peak://history/'
+wait 1500
+state
+js (()=>{const r=document.querySelector('#a').getBoundingClientRect();return [r.x,r.y]})()
+click 50 173
+wait 3000
+state
+shot 05-stack
+move 200 20
+wait 900
+shot 06-stairs
+move 215 62
+wait 600
+shot 06b-stairs
+key ctrl+1
+wait 1000
+js document.querySelector('#i').focus()
+move 600 500
+middle 50 213
+wait 2500
+state
+shot 07-behind
+act Dark websites
+wait 1500
+shot 08-dark
+act Dark websites
+wait 1000
+open http://127.0.0.1:8123/two.html
+wait 3000
+js document.querySelector('#p').play().then(()=>1)
+wait 2500
+state
+shot 09-sound
+js document.querySelector('#p').pause()
+js document.querySelector('#f').getBoundingClientRect().y
+click 100 200
+wait 2500
+shot 10-full
+key esc
+wait 2000
+shot 11-notfull
+key ctrl+,
+wait 2500
+state
+shot 12-settings
+set theme-2
+wait 2500
+shot 13-theme2
+set theme-4
+wait 2500
+key ctrl+t
+wait 2500
+shot 14-theme4
+set theme-6
+wait 2500
+shot 15-theme6
+set theme-0
+wait 1500
+key ctrl+shift+n
+wait 2500
+state
+shot 16-private
+key ctrl+w
+wait 1000
+key ctrl+d
+wait 500
+go http://no-such-site-peak.example/
+wait 6000
+state
+shot 17-error
+type x
+key ctrl+l
+type 12*7+1
+wait 500
+state
+shot 18-sum
+key esc
+go https://en.wikipedia.org/wiki/Penguin
+wait 700
+shot 19-loading
+wait 9000
+state
+shot 20-wikipedia
+js typeof globalThis.peakKeep
+act Save article for offline
+wait 2500
+state
+act Reader mode
+wait 2500
+shot 21-reader
+go https://www.youtube.com/
+wait 500
+shot 22-ytloading
+wait 1200
+shot 23-ytloading
+wait 10000
+shot 24-youtube
+state
+go https://www.youtube.com/watch?v=aqz-KE-bpKQ
+wait 12000
+state
+shot 25-player
+js [location.href,document.querySelector('video')&&document.querySelector('video').currentTime,document.referrer]
+click -250 52
+wait 1500
+shot 26-click
+key esc
+act Player or full YouTube
+wait 9000
+state
+shot 26b-full
+js [document.querySelector('video')?.currentTime,document.body.innerText.slice(0,80)]
+act Player or full YouTube
+wait 7000
+state
+shot 26c-player
+js [document.querySelector('video')?.currentTime]
+click -24 52
+wait 1500
+shot 27-menu
+key esc
+wait 500
+act Put other tabs to sleep
+wait 1500
+state
+shot 28-sleep
+click -69 15
+wait 2000
+shot 29-big
+click -69 15
+wait 1500
+shot 30-small
+state
+size 620 500
+wait 1000
+shot 31-narrow
+size 1240 760
+key ctrl+shift+T
+wait 500
+go http://localhost:8123/
+wait 2500
+click 50 252
+wait 2000
+state
+click -700 52
+key ctrl+a
+type loc
+wait 500
+state
+shot 32-complete
+key esc
+open https://news.ycombinator.com/
+wait 4000
+act Put other tabs to sleep
+wait 6000
+state
+shot 33-light
+open https://www.reddit.com/
+wait 900
+shot 34-reddit
+wait 9000
+shot 35-reddit
+state
+wait 4000
+quit

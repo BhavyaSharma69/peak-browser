@@ -1,0 +1,9 @@
+size 1500 860
+front
+wait 7000
+state
+shot 40-restored
+open http://localhost:8123/
+wait 2500
+state
+quit
