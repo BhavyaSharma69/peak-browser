@@ -22,6 +22,7 @@
   ].find(l => l[0].test(host));
   const id = u => {
     const dp = u.pathname.match(/\/dp\/(\w{10})/);
+    if (u.pathname.startsWith('/go/')) return u.href; // Brave keeps the address after the #
     return dp ? dp[1] : u.origin + u.pathname + (u.pathname.length > 14 ? '' : u.search);
   };
   const items = () => {
