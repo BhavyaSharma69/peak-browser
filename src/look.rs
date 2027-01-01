@@ -121,6 +121,8 @@ pub struct Look {
     pub dark: bool,
     /// Full screen has no window buttons to make room for.
     pub full_screen: bool,
+    /// Room for window buttons on the right, which Windows has there.
+    pub right: f64,
     pub focused: bool,
     /// The tab on screen is private.
     pub private: bool,
@@ -199,7 +201,7 @@ pub fn site_color(site: &str) -> u32 {
 // ---------------------------------------------------------------- icons
 // Only M, L, C and Z with absolute positions, so they are easy to draw anywhere.
 
-mod icon {
+pub mod icon {
     pub const BACK: &str = "M 9.5 3.5 L 5 8 L 9.5 12.5";
     pub const FORWARD: &str = "M 6.5 3.5 L 11 8 L 6.5 12.5";
     pub const RELOAD: &str = "M 13 8 C 13 10.8 10.8 13 8 13 C 5.2 13 3 10.8 3 8 C 3 5.2 5.2 3 8 3 C 10 3 11.6 4 12.6 5.6 M 13 2.6 L 13 6 L 9.6 6";
@@ -233,10 +235,10 @@ mod icon {
 
 /// Widths of the tabs: (x, width), from left to right, and where "+" goes.
 fn tab_places(look: &Look) -> (Vec<(f64, f64)>, f64) {
-    let start = if look.full_screen { 10.0 } else { LIGHTS_W };
+    let start = if look.full_screen || look.right > 0.0 { 10.0 } else { LIGHTS_W };
     let pins = look.tabs.iter().filter(|t| t.pinned).count() as f64;
     let rest = (look.tabs.len() as f64 - pins).max(1.0);
-    let each = ((look.width - start - 48.0 - pins * PIN_W) / rest).clamp(30.0, 220.0).floor();
+    let each = ((look.width - start - look.right - 48.0 - pins * PIN_W) / rest).clamp(30.0, 220.0).floor();
     let mut x = start;
     let places = look
         .tabs
@@ -342,6 +344,13 @@ fn progress(s: &mut Vec<Shape>, c: &Colors, w: f64, height: f64, p: f64) {
         }
         _ => fill(0.0, height - 2.0, long, 2.0, 1.0, c.accent, 1.0),
     }
+}
+
+/// Moves a shape.
+pub fn place(s: &mut Shape, dx: f64, dy: f64) {
+    let (Shape::Fill { at, .. } | Shape::Line { at, .. } | Shape::Text { at, .. } | Shape::Right { at, .. } | Shape::Icon { at, .. } | Shape::Site { at, .. }) = s;
+    at.x += dx;
+    at.y += dy;
 }
 
 /// Moves a shape down and fades it.
@@ -975,7 +984,7 @@ pub fn tip(spot: Spot, look: &Look) -> String {
         Spot::Answer(_) | Spot::Item(_) | Spot::Divider | Spot::Play | Spot::Reveal => "",
         Spot::Address | Spot::Empty => "",
     };
-    t.into()
+    crate::core::words(t)
 }
 
 #[cfg(test)]
