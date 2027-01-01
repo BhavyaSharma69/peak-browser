@@ -22,7 +22,7 @@ def drawn(x):
     x=re.sub(r'<u class=c(\d)></u>',lambda m:f'<u>{art(m[1])}</u>',x)
     return re.sub(r'<div class="(vid [^"]*?)c(\d)([^"]*)">',lambda m:f'<div class="{m[1]}c{m[2]}{m[3]}">{art(m[2])}',x)
 h=h.replace('<!--yt-->',rd(P+'thumbs.html')+''.join(drawn(demo(n)) for n,_,_ in pick)).replace('<!--moves-->',''.join(f'<button type="button" role="radio" value="{i}"><b>{a}</b><span>{b}</span></button>' for i,(_,a,b) in enumerate(pick)))
-for n in ('falcon','swipe'):
+for n in ('razorbill','swipe'):
     css+=rd(parts+n+'.css'); js+=rd(parts+n+'.js')+'\n'
     h=h.replace(f'<!--{n}-->',rd(parts+n+'.html'))
 js+=rd(P+'page.js')

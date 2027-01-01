@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Peak, a web browser built to dive</title>
-<meta name="description" content="Peak is a free web browser in 1.4 MB, for Mac and Windows. Idle tabs fold away, ads never download, and YouTube is only the video.">
-<meta name="theme-color" content="#060708">
+<meta name="description" content="Peak is a free web browser in 1.4 MB, for Mac and Windows. Idle tabs fall asleep, ads never download, and YouTube is only the video.">
+<meta name="theme-color" content="#000000">
 <meta property="og:title" content="Peak. Built to dive.">
 <meta property="og:description" content="A whole web browser in 1.4 MB. Free, for Mac and Windows.">
 <meta property="og:type" content="website">
@@ -14,7 +14,7 @@
 <link rel="icon" href="img/icon.png">
 <link rel="preload" href="img/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
-<noscript><style>.pick,.window,.os,.sw-controls,.sw-pad,.sw-how,.demo .win~.win,.sum,.tab-name{display:none!important}.dive{height:auto!important}</style></noscript>
+<noscript><style>.pick,.window,.os,.sw-controls,.sw-pad,.sw-how,.demo .win~.win,.sum,.tab-name,.sea,.poke{display:none!important}.dive{height:auto!important}</style></noscript>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
 <header class="top">
@@ -25,22 +25,26 @@
 <main id="main">
 <section class="dive" id="top">
   <div class="stage">
-    <div class="wind" aria-hidden="true"></div>
-    <div class="falcon"><noscript><img src="img/falcon.webp" alt="A peregrine falcon from above, wings open" width="1290" height="990"></noscript></div>
+    <div class="bird">
+      <img class="mouth" src="img/rb-mouth.webp" alt=""><img class="jaw" src="img/rb-jaw.webp" alt=""><img src="img/rb-head.webp" alt="A razorbill in profile: black head, white chest, and a white line from its eye to its thick, blunt bill" fetchpriority="high">
+      <p class="says" role="status"></p>
+      <button class="poke" type="button" aria-label="Poke the razorbill"></button>
+    </div>
+    <div class="sea" aria-hidden="true"><div class="diver"><img class="wing far" src="img/rb-wing.webp" alt=""><div class="caught"><img src="img/rb-goldfish.webp" alt=""><img src="img/rb-goldfish.webp" alt=""><img src="img/rb-goldfish.webp" alt=""></div><img class="trunk" src="img/rb-body.webp" alt=""><img class="wing" src="img/rb-wing.webp" alt=""></div></div>
     <p class="tab-name" aria-hidden="true"></p>
     <div class="steps">
       <div class="step now">
         <h1>Built to <br>dive.</h1>
-        <p>A peregrine gets fast by folding its wings. Peak does it by folding your tabs. It's a whole web browser in 1.4&nbsp;MB.</p>
+        <p>A razorbill dives into a whole shoal and comes up with three fish. Peak does that with your tabs. It's a web browser in 1.4&nbsp;MB.</p>
         <div class="get">
           <a class="btn mac" href="Peak.zip" download>Download for Mac</a>
           <a class="btn win" href="Peak-Windows.zip" download>Download for Windows</a>
         </div>
         <p class="fine">Free and open source. Intel Macs with macOS 12 or later. Windows 10 or 11, in beta.</p>
       </div>
-      <div class="step"><h2><output class="count">47</output> tabs open</h2><p>One feather each. Every one of them is drag.</p></div>
-      <div class="step"><h2><output class="count">47</output> awake</h2><p>Leave a tab alone for five minutes and it folds, and your computer gets the memory back. The three you need stay out: the one you're on, the music and the half-written essay.</p></div>
-      <div class="step"><h2>Drop.</h2><p>Click a folded tab and it opens again. The falcon is a metaphor. Please do not drop your laptop.</p></div>
+      <div class="step"><h2><output class="count">47</output> tabs open</h2><p>Most of them are just swimming around in there, eating your memory.</p></div>
+      <div class="step"><h2><output class="count">47</output> awake</h2><p>Leave a tab alone for five minutes and it falls asleep, and your computer gets the memory back. It keeps the three you need: the one you're on, the music and the half-written essay.</p></div>
+      <div class="step"><h2>And gone.</h2><p>Click a sleeping tab and it opens again. The bird is a metaphor. Please don't put your laptop in the sea.</p></div>
     </div>
   </div>
 </section>
@@ -48,12 +52,12 @@
 <section class="wrap left-off">
   <h2>What it doesn't carry</h2>
   <dl>
-    <div><dt>An engine</dt><dd>Your computer already has one. Peak uses it, which is how a browser fits in 1.4 MB.</dd></div>
+    <div><dt>An engine</dt><dd>Your computer already has one. Peak uses it, which is how a browser fits in 1.4&nbsp;MB.</dd></div>
     <div><dt>Ads</dt><dd>They're blocked before they download, so they never cost you time or data.</dd></div>
     <div><dt>Idle tabs</dt><dd>Asleep after five minutes, or right away when your computer runs low on memory.</dd></div>
     <div><dt>You</dt><dd>No account, no sync, no analytics. Peak doesn't know who you are and has never asked.</dd></div>
   </dl>
-  <p class="aside">A peregrine dives at over 300 km/h. We haven't timed Peak against other browsers yet, so there's no chart here with us winning it.</p>
+  <p class="aside">A razorbill can dive 120 metres. We haven't timed Peak against other browsers yet, so there's no chart here with us winning it.</p>
 </section>
 
 <section class="band swipe">
@@ -84,7 +88,7 @@
     <div class="wall">
       <figure class="m-pie">
         <figcaption>What your laptop fan is doing</figcaption>
-        <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#c8402f"/><path fill="#2f6fa8" d="M100 100V8a92 92 0 0 1 17.2 1.6z"/></svg>
+        <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#c8402f"/><path fill="#f1efe7" d="M100 100V8a92 92 0 0 1 17.2 1.6z"/></svg>
         <ul><li><i></i>Cooling the laptop</li><li><i></i>Screaming about one tab</li></ul>
       </figure>
       <figure class="m-task">
@@ -104,14 +108,26 @@
         <p class="t">11:04 pm</p>
         <p class="me">can't talk, just looking up one thing for the assignment</p>
         <p class="t">3:12 am</p>
-        <p class="me">falcons have a third eyelid</p>
-        <p class="me">it's see-through</p>
+        <p class="me">razorbills are bright yellow inside their mouth</p>
+        <p class="me">like BRIGHT yellow</p>
         <p class="you">did you finish the assignment</p>
-        <p class="me">they have THREE</p>
+        <p class="me">on the INSIDE</p>
       </figure>
       <figure class="m-sign">
         <figcaption>Safety first</figcaption>
         <p><b>0</b> days since<br>“just one more tab”</p>
+      </figure>
+      <figure class="m-guide">
+        <figcaption>Know your animals</figcaption>
+        <table>
+          <thead><tr><td></td><th scope="col">Penguin</th><th scope="col">Razorbill</th><th scope="col">Your browser</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Can fly</th><td>No</td><td>Yes</td><td>If you throw it</td></tr>
+            <tr><th scope="row">Eats</th><td>Fish</td><td>Fish</td><td>8 GB</td></tr>
+            <tr><th scope="row">Noise</th><td>Honk</td><td>Growl</td><td>Jet engine</td></tr>
+            <tr><th scope="row">Is a penguin</th><td>Yes</td><td>Stop asking</td><td>No</td></tr>
+          </tbody>
+        </table>
       </figure>
     </div>
   </div>

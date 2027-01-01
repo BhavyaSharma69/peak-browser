@@ -1,0 +1,18 @@
+/* The portrait: a head, a jaw that turns, and a yellow mouth between them. */
+.bird{position:absolute;z-index:1;right:max(-3vw,calc((100vw - 2300px)/2));bottom:-7svh;width:min(60vw,99svh);aspect-ratio:1000/1100;will-change:transform,opacity}
+.bird img{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.bird .jaw{transform-origin:37.8% 36.2%;transition:transform .2s var(--ease-out)}.bird .mouth{opacity:0;transition:opacity .08s .05s}
+.bird.open .jaw{transform:rotate(-17deg)}.bird.open .mouth{opacity:1;transition-delay:0s}
+.poke{all:unset;position:absolute;left:6%;top:15%;width:72%;height:80%;cursor:pointer;border-radius:40% 50% 0 0}.poke:focus-visible{outline:3px solid var(--action);outline-offset:-8px}
+.says{position:absolute;left:5%;bottom:83%;width:35%;margin:0;font-size:clamp(17px,1.5vw,22px);line-height:1.3;font-weight:600;color:var(--action);text-wrap:balance;opacity:0;transition:opacity .25s}.says.on{opacity:1}
+/* The sea */
+.sea{position:absolute;z-index:1;right:0;top:0;width:60%;height:100%;container-type:size}
+.fish{position:absolute;left:0;top:0;width:clamp(74px,8.4vw,150px);opacity:0;cursor:pointer;transition:filter .5s}.fish img,.caught img{display:block;width:100%}
+.fish img{animation:sway 4s ease-in-out infinite alternate}@keyframes sway{from{transform:translate(-5%,-9%) rotate(-3deg)}to{transform:translate(6%,9%) rotate(3deg)}}
+.fish.asleep{filter:brightness(.24)}.fish.asleep img{animation-play-state:paused}
+.diver{position:absolute;left:50%;top:50%;height:88vh;aspect-ratio:760/1120;pointer-events:none;will-change:transform}
+.diver>img{position:absolute}.diver .trunk{inset:0;width:100%;height:100%}
+.diver .wing{width:81.6%;left:51.7%;top:34.6%;transform-origin:6.5% 77%;animation:beat .62s ease-in-out infinite alternate}.diver .far{left:29.9%;animation-name:beat-far}
+@keyframes beat{from{transform:rotate(-44deg)}to{transform:rotate(6deg)}}@keyframes beat-far{from{transform:scaleX(-1) rotate(-40deg)}to{transform:scaleX(-1) rotate(8deg)}}
+.caught img{position:absolute;width:31%;left:33%;top:91.3%;opacity:0}.caught img:nth-child(2){top:93.4%;left:30%;transform:scaleX(-1) rotate(5deg)}.caught img:nth-child(3){top:89.2%;left:31%;transform:scaleX(-1) rotate(-7deg)}
+.dive:not(.on) :is(.fish img,.wing){animation-play-state:paused}
