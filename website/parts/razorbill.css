@@ -1,10 +1,18 @@
 /* The portrait: a head, a jaw that turns, and a yellow mouth between them. */
 .bird{position:absolute;z-index:1;right:max(-3vw,calc((100vw - 2300px)/2));bottom:-7svh;width:min(60vw,99svh);aspect-ratio:1000/1100;will-change:transform,opacity}
 .bird img{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
-.bird .jaw{transform-origin:37.8% 36.2%;transition:transform .2s var(--ease-out)}.bird .mouth{opacity:0;transition:opacity .08s .05s}
-.bird.open .jaw{transform:rotate(-17deg)}.bird.open .mouth{opacity:1;transition-delay:0s}
-.poke{all:unset;position:absolute;left:6%;top:15%;width:72%;height:80%;cursor:pointer;border-radius:40% 50% 0 0}.poke:focus-visible{outline:3px solid var(--action);outline-offset:-8px}
-.says{position:absolute;left:5%;bottom:83%;width:35%;margin:0;font-size:clamp(17px,1.5vw,22px);line-height:1.3;font-weight:600;color:var(--action);text-wrap:balance;opacity:0;transition:opacity .25s}.says.on{opacity:1}
+.bird .jaw{transform-origin:42.4% 40.5%;transition:transform .13s cubic-bezier(.2,.9,.3,1)}.bird .mouth{opacity:0;transition:opacity .06s .07s}
+.bird.open .jaw{transform:rotate(-32deg)}.bird.open .mouth{opacity:1;transition-delay:0s}
+/* First the eye, then the rest of him. */
+.bird .dark{animation:emerge 2.2s .9s cubic-bezier(.3,0,.3,1) backwards}@keyframes emerge{from{filter:brightness(0);opacity:0}}
+.bird .eye{animation:stare .5s .25s backwards}@keyframes stare{from{opacity:0;transform:scaleY(.9)}}
+.glow{position:absolute;left:47.2%;top:32.9%;width:26%;aspect-ratio:1;margin:-13% 0 0 -13%;border-radius:50%;background:radial-gradient(#f7b91638,#f7b91612 35%,transparent 68%);pointer-events:none;opacity:.55;transition:opacity .15s}.bird.open .glow{opacity:1}
+.pupil{position:absolute;left:47.2%;top:32.95%;width:1.5%;aspect-ratio:1;margin:-.75% 0 0 -.75%;border-radius:50%;background:#000;pointer-events:none;transition:width .12s,margin .12s;animation:stare .5s .25s backwards}.bird.open .pupil{width:.8%;margin:-.4% 0 0 -.4%}
+.bird.open .shake{animation:shake .5s linear}@keyframes shake{10%{transform:translate(-.5%,.3%)}22%{transform:translate(.5%,-.3%)}34%{transform:translate(-.4%,-.2%)}48%{transform:translate(.3%,.2%)}64%{transform:translate(-.2%,.1%)}80%{transform:translate(.1%,-.1%)}}
+.shake{position:absolute;inset:0}
+.poke{all:unset;position:absolute;left:3%;top:20%;width:82%;height:78%;cursor:pointer}.poke:focus-visible{outline:3px solid var(--action);outline-offset:-8px}
+.says{position:absolute;left:8%;bottom:77%;width:38%;margin:0;font-size:clamp(17px,1.5vw,22px);line-height:1.3;font-weight:600;color:var(--action);text-wrap:balance;opacity:0;transition:opacity .25s}.says.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.bird *{animation:none!important}}
 /* The sea */
 .sea{position:absolute;z-index:1;right:0;top:0;width:60%;height:100%;container-type:size}
 .fish{position:absolute;left:0;top:0;width:clamp(74px,8.4vw,150px);opacity:0;cursor:pointer;transition:filter .5s}.fish img,.caught img{display:block;width:100%}
@@ -12,7 +20,7 @@
 .fish.asleep{filter:brightness(.24)}.fish.asleep img{animation-play-state:paused}
 .diver{position:absolute;left:50%;top:50%;height:88vh;aspect-ratio:760/1120;pointer-events:none;will-change:transform}
 .diver>img{position:absolute}.diver .trunk{inset:0;width:100%;height:100%}
-.diver .wing{width:81.6%;left:51.7%;top:34.6%;transform-origin:6.5% 77%;animation:beat .62s ease-in-out infinite alternate}.diver .far{left:29.9%;animation-name:beat-far}
-@keyframes beat{from{transform:rotate(-44deg)}to{transform:rotate(6deg)}}@keyframes beat-far{from{transform:scaleX(-1) rotate(-40deg)}to{transform:scaleX(-1) rotate(8deg)}}
-.caught img{position:absolute;width:31%;left:33%;top:91.3%;opacity:0}.caught img:nth-child(2){top:93.4%;left:30%;transform:scaleX(-1) rotate(5deg)}.caught img:nth-child(3){top:89.2%;left:31%;transform:scaleX(-1) rotate(-7deg)}
+.diver .wing{width:81.6%;left:53.5%;top:33.4%;transform-origin:6.5% 77%;animation:beat .62s ease-in-out infinite alternate}.diver .far{left:33.3%;animation-name:beat-far}
+@keyframes beat{from{transform:rotate(-62deg)}to{transform:rotate(-12deg)}}@keyframes beat-far{from{transform:scaleX(-1) rotate(-58deg)}to{transform:scaleX(-1) rotate(-10deg)}}
+.caught img{position:absolute;width:31%;left:36%;top:90.6%;opacity:0}.caught img:nth-child(2){top:92.6%;left:33%;transform:scaleX(-1) rotate(5deg)}.caught img:nth-child(3){top:88.6%;left:34%;transform:scaleX(-1) rotate(-7deg)}
 .dive:not(.on) :is(.fish img,.wing){animation-play-state:paused}

@@ -1,70 +1,95 @@
-// The portrait, in two pieces so the bill can open: the bird, and its lower jaw.
+// The portrait, in pieces: the eye, the bird, its lower jaw and the inside of its mouth.
 const W = 1000, H = 1100, K = 1.8;
-const L = [-.55, -.8, .25], back = [.85, -.5, .05];
-const hoodPath = 'M196 262C250 264 300 262 338 246C392 206 462 178 540 184C640 192 704 262 724 360C738 440 748 520 786 604C828 690 900 770 948 880C980 960 990 1040 996 1110L700 1110C760 980 742 850 690 760C640 676 560 622 470 604C430 596 398 600 380 612C388 566 396 520 400 474L386 402L210 372Z';
-const breastPath = 'M380 612C398 600 430 596 470 604C560 622 640 676 690 760C742 850 760 980 700 1110L330 1110C296 1000 292 880 322 760C338 700 362 650 380 612Z';
-const flowHead = follow([[260, 290, 8], [340, 270, -12], [430, 200, -14], [540, 195, 14], [640, 240, 42], [710, 340, 72], [735, 470, 80], [790, 600, 60], [880, 740, 52], [950, 900, 68], [430, 300, 4], [520, 320, 24], [600, 420, 58], [600, 540, 62], [460, 420, 38], [300, 430, 12], [400, 520, 62], [480, 580, 58], [680, 650, 52], [800, 800, 58], [800, 1000, 74]]);
-const flowBreast = follow([[390, 640, 104], [340, 760, 100], [318, 900, 92], [340, 1050, 84], [470, 640, 84], [560, 720, 72], [640, 820, 74], [690, 980, 84], [480, 850, 88], [500, 1040, 88]]);
+const TOP = [-.35, -.93, .1], BACK = [.9, -.42, .02], LOW = [-.75, .62, .1];
+// A line of wet, pointed feathers along an edge. Each [x, y, angle in degrees, length, width].
+const spike = ([x, y, d, l, w]) => { const a = d * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), px = -s * w / 2, py = c * w / 2, k = .16 * l; return `M${x + px} ${y + py}Q${x + c * l * .5 + px * .8 - s * k} ${y + s * l * .5 + py * .8 + c * k} ${x + c * l} ${y + s * l}Q${x + c * l * .5 - px - s * k * .4} ${y + s * l * .5 - py + c * k * .4} ${x - px} ${y - py}Z`; };
+const row = (pts, n, d0, d1, l0, l1, w) => { const o = []; for (let i = 0; i < n; i++) { const t = i / (n - 1) * (pts.length - 1), j = Math.min(pts.length - 2, Math.floor(t)), f = t - j, u = i / (n - 1); o.push([mix(pts[j][0], pts[j + 1][0], f), mix(pts[j][1], pts[j + 1][1], f), mix(d0, d1, u) + (rnd() - .5) * 16, mix(l0, l1, u) * mix(.6, 1.25, rnd()), w * mix(.7, 1.2, rnd())]); } return o; };
+const skull = 'M196 300C260 290 312 286 348 282C384 262 420 246 462 238C540 222 640 222 712 254C780 286 822 352 858 430C900 520 952 620 1000 700L1000 1110L560 1110C600 960 560 820 500 716C476 676 452 640 440 600C440 560 436 530 424 500L432 446L330 424L214 404Z';
+const chest = 'M468 640C486 700 474 716 500 742C494 762 516 776 528 800C520 822 552 838 562 868C552 890 588 920 594 950C584 976 612 1010 616 1110L372 1110C374 1000 392 900 420 810C438 752 456 700 468 640Z';
+const flow = follow([[260, 300, 2], [350, 300, -12], [440, 250, -16], [560, 228, 4], [690, 250, 24], [790, 330, 50], [860, 440, 62], [940, 600, 58], [990, 720, 62], [420, 400, 22], [540, 360, 20], [640, 400, 38], [720, 500, 54], [470, 520, 62], [560, 620, 60], [660, 720, 58], [520, 720, 66], [800, 860, 62], [640, 950, 74]]);
 function head() {
   const a = art(W, H, K), { g, form, light, scratch, fill, line } = a;
-  fill(hoodPath, '#000'); fill(breastPath, '#000');
-  // Chest
-  const b = form(breastPath, [[26, .5], [70, .8], [150, .9]]);
-  const fade = (x, y) => 1 - smooth(820, 1090, y);
-  scratch(b, { n: 52000, len: 34, wide: 1.25, loose: .2, flow: flowBreast, color: t => warm(t), tone: (x, y, n) => (light(n, [-.85, -.35, .45], 1.9) * 1.25 + .05 - smooth(500, 740, x) * .4) * fade(x, y) });
-  scratch(b, { n: 9000, len: 46, wide: 1.5, loose: .26, flow: flowBreast, color: t => `rgba(0,0,0,${.35 * (1 - t * .5)})`, tone: () => .5 });
-  // Hood and back: almost nothing but the edge light
-  const h = form(hoodPath, [[14, .55], [42, .8], [110, .8]]);
-  const dim = (x, y) => (1 - smooth(780, 1090, y));
-  scratch(h, { n: 60000, len: 21, wide: 1, flow: flowHead, color: t => cool(t, .9), tone: (x, y, n) => {
-    const top = light(n, L, 3.2) * .62, rim = light(n, back, 2.6) * .85, cheek = .1 * Math.exp(-(((x - 520) / 130) ** 2 + ((y - 400) / 110) ** 2));
-    return (top + rim + cheek + .035) * dim(x, y);
+  const nape = [...row([[640, 236], [760, 300], [850, 420], [960, 620]], 26, 8, 44, 62, 120, 24), ...row([[700, 270], [800, 380], [900, 560]], 16, 20, 48, 70, 120, 26)];
+  const throat = row([[432, 520], [446, 600], [474, 690]], 9, 112, 84, 46, 96, 20);
+  for (const s of [...nape, ...throat]) fill(spike(s), '#000');
+  fill(skull, '#000');
+  // Chest: a torn white blade, lit only along one side
+  fill(chest, '#000');
+  const c = form(chest, [[16, .6], [60, .9]]);
+  scratch(c, { n: 60000, len: 44, wide: 1.25, loose: .1, bend: .12, flow: follow([[470, 660, 100], [420, 820, 104], [380, 1050, 94], [520, 820, 74], [590, 1000, 80]]), color: t => warm(t), tone: (x, y, n) => (light(n, [-.95, -.1, .22], 2.3) * 1.35 + .03) * (1 - smooth(850, 1085, y)) });
+  const fade = (x, y) => 1 - smooth(780, 1080, y);
+  const h = form(skull, [[10, .5], [34, .9], [90, .9]]);
+  scratch(h, { n: 70000, len: 34, wide: 1, loose: .07, bend: .1, flow, color: t => cool(t, .95), tone: (x, y, n) => {
+    const clump = .55 + .45 * Math.sin(x * .09 + Math.sin(y * .05) * 2.4 + y * .03);
+    return ((light(n, TOP, 5) * .75 + light(n, BACK, 4.5) * .95) * clump + light(n, LOW, 6) * .22 + .012) * fade(x, y);
   } });
-  // longer hairs over the nape and crown, which break the outline
-  scratch(h, { n: 9000, len: 30, wide: 1.05, clip: false, loose: .1, flow: flowHead, color: t => cool(t, .75), tone: (x, y, n) => x < 360 ? 0 : (light(n, back, 5) + light(n, L, 7) * .5) * dim(x, y) });
-  // The line from the eye to the bill
-  g.save(); g.shadowColor = 'rgba(220,235,245,.35)'; g.shadowBlur = 14;
-  fill('M424 306C372 280 300 268 216 274C216 281 217 284 219 287C300 282 366 292 420 314Z', '#f4f2ea'); g.restore();
-  for (let i = 0; i < 170; i++) { const t = rnd(), x = mix(226, 418, t), y = mix(278, 306, t ** 1.7) + (rnd() - .5) * 9; line(`M${x} ${y}l${14 + rnd() * 9} ${1 + t * 7}`, rnd() < .5 ? 'rgba(255,255,255,.8)' : 'rgba(0,0,0,.32)', .8); }
-  // Eye
-  fill('M424 316C430 296 462 292 476 314C464 336 436 338 424 316Z', '#000');
-  g.beginPath(); g.arc(450, 314, 17, 0, 7); g.fillStyle = '#1b0f08'; g.fill();
-  const iris = g.createRadialGradient(447, 322, 2, 450, 314, 17); iris.addColorStop(0, '#7a4a22'); iris.addColorStop(.7, '#2e190b'); iris.addColorStop(1, '#000'); g.fillStyle = iris; g.fill();
-  g.beginPath(); g.arc(450, 313, 9, 0, 7); g.fillStyle = '#000'; g.fill();
-  g.beginPath(); g.ellipse(444, 306, 4.6, 3.4, -.5, 0, 7); g.fillStyle = '#fff'; g.fill();
-  line('M420 312C430 292 466 288 480 314', 'rgba(150,168,180,.75)', 1.6); line('M426 322C438 338 464 336 476 320', 'rgba(150,168,180,.35)', 1.2);
-  bill(a, 'M210 262C170 250 126 258 98 292C78 318 70 352 76 392C84 394 90 388 96 378C140 368 190 366 244 374C246 336 234 296 210 262Z', 'top');
-  // edge of the mouth, back to the gape
-  line('M96 378C160 366 260 372 374 398', 'rgba(170,186,196,.5)', 1.5);
+  // the spikes get their own hard edge light
+  for (const s of [...nape, ...throat]) {
+    const p = spike(s), q = form(p, [[4, .9]]), an = s[2] * Math.PI / 180, front = s[0] < 500;
+    scratch(q, { n: 1100, len: 24, wide: .9, loose: .05, flow: () => an, color: t => cool(t), tone: (x, y, n) => (light(n, front ? [-.8, -.2, .1] : [.5, -.85, .1], 2) * (front ? .5 : .9) + .03) * fade(x, y) });
+  }
+  // brow: a hard shelf over the eye
+  const brow = 'M396 352C430 326 480 302 540 290C574 284 604 290 622 306C596 308 566 318 536 334C500 346 450 360 420 372C410 368 402 362 396 352Z';
+  fill(brow, '#000'); const b = form(brow, [[7, .9]]);
+  scratch(b, { n: 9000, len: 26, wide: 1.1, loose: .06, flow: follow([[400, 350, -34], [470, 318, -22], [560, 296, -6], [610, 300, 18]]), color: t => cool(t), tone: (x, y, n) => light(n, [-.35, -.93, .08], 3.6) * .9 + .02 });
+  // hollow under the eye
+  const pit = g.createRadialGradient(470, 378, 4, 470, 378, 90); pit.addColorStop(0, 'rgba(0,0,0,.85)'); pit.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = pit; g.fillRect(360, 343, 240, 120);
+  // the white line, as a cut
+  g.save(); g.shadowColor = 'rgba(225,238,248,.5)'; g.shadowBlur = 16; fill('M426 366C372 322 300 302 206 304C290 313 352 332 404 364Z', '#f6f4ec'); g.restore();
+  for (let i = 0; i < 90; i++) { const t = rnd(), x = mix(240, 420, t), y = mix(308, 347, t * t) + (rnd() - .5) * 6; line(`M${x} ${y}l${16 + rnd() * 10} ${2 + t * 9}`, 'rgba(0,0,0,.4)', .8); }
+  upper(a);
   return a.out;
 }
-function bill({ g, form, light, scratch, fill, line }, path, part) {
-  fill(path, '#040506');
-  const f = form(path, [[8, .6], [24, .9]]), P = new Path2D(path), up = part === 'top';
-  scratch(f, { n: 15000, len: 15, wide: .9, loose: .07, bend: .1, flow: up ? follow([[90, 330, 98], [150, 290, 82], [210, 310, 84]]) : follow([[120, 410, 84], [200, 430, 88]]), color: t => cool(t, .95), tone: (x, y, n) => light(n, up ? [-.5, -.85, .3] : [-.8, .1, .3], 2.4) * (up ? .6 : .4) + .035 });
-  g.save(); g.clip(P);
-  // grooves, then the broken white band
-  const arcs = up ? ['M186 250C212 292 218 334 212 376', 'M166 246C186 290 188 334 182 376', 'M126 250C140 292 138 338 126 384'] : ['M212 376C212 404 204 430 190 458', 'M180 376C186 402 184 428 176 452', 'M126 380C132 398 132 414 128 430'];
-  for (const d of arcs) { line(d, '#000', 6); g.save(); g.translate(-3.6, 0); line(d, 'rgba(188,204,214,.6)', 1.4); g.restore(); }
-  const band = up ? 'M150 246C166 290 164 334 153 378' : 'M153 378C160 400 158 424 151 446';
-  line(band, '#f6f4ec', 11);
-  for (let i = 0; i < 90; i++) { const y = mix(up ? 250 : 380, up ? 374 : 446, rnd()), x = 158 + (rnd() - .5) * 14; line(`M${x} ${y}l${(rnd() - .5) * 3} ${6 + rnd() * 8}`, 'rgba(0,0,0,.3)', .8); }
+// Saw edge between two points.
+const saw = (x0, y0, x1, y1, n, d) => { let s = ''; for (let i = 0; i < n; i++) { const a = i / n, b = (i + .62) / n, c = (i + 1) / n; s += `L${mix(x0, x1, a)} ${mix(y0, y1, a)}L${mix(x0, x1, b)} ${mix(y0, y1, b) + d * Math.sin(Math.PI * (.25 + .7 * a))}L${mix(x0, x1, c)} ${mix(y0, y1, c)}`; } return s; };
+function upper(a) {
+  const { g, form, light, scratch, fill, line } = a;
+  const p = 'M236 290C176 276 112 286 72 326C40 360 28 416 34 486C48 454 62 430 88 414' + saw(88, 414, 262, 410, 13, 9) + 'C268 372 262 326 236 290Z';
+  fill(p, '#030405'); const f = form(p, [[7, .7], [26, .9]]);
+  scratch(f, { n: 26000, len: 20, wide: .9, loose: .04, bend: .06, flow: follow([[60, 400, 100], [90, 320, 130], [150, 290, 96], [150, 380, 92], [240, 350, 86]]), color: t => cool(t), tone: (x, y, n) => light(n, [-.55, -.82, .12], 3.2) * 1.05 + light(n, [.1, 1, .1], 6) * .25 + .015 });
+  g.save(); g.clip(new Path2D(p));
+  for (const d of ['M206 276C236 318 244 366 236 420', 'M180 274C208 318 216 368 210 420', 'M112 284C140 326 146 372 138 420', 'M88 304C108 340 114 378 108 416']) { line(d, '#000', 7); g.save(); g.translate(-4.4, 0); line(d, 'rgba(205,220,230,.75)', 1.3); g.restore(); }
+  fill('M142 270C178 320 184 372 176 424L162 424C170 372 162 322 132 276Z', '#f6f4ec');
+  for (let i = 0; i < 130; i++) { const y = mix(276, 420, rnd()), x = mix(140, 170, smooth(270, 360, y)) + (rnd() - .5) * 20; line(`M${x} ${y}l${2 + rnd() * 5} ${8 + rnd() * 12}`, 'rgba(0,0,0,.45)', 1); }
   g.restore();
-  line(path, 'rgba(150,170,184,.28)', 1.2);
+  // glints: along the ridge, and down the hook
+  line('M232 288C176 276 114 286 74 326C44 358 30 412 34 480', 'rgba(235,244,250,.85)', 1.6);
+  line('M88 414C64 428 48 452 36 484', 'rgba(235,244,250,.55)', 1.2);
+  line('M262 410C330 416 390 428 432 446', 'rgba(190,205,214,.5)', 1.3);
 }
 function jaw() {
-  const a = art(W, H, K), { form, light, scratch, fill } = a;
-  // chin: fades out, so nothing shows where it meets the head
-  const chin = 'M200 380L386 402L480 420L480 580L384 606C388 550 376 508 346 482C322 462 280 450 200 448Z';
-  fill(chin, '#000');
-  const c = form(chin, [[10, .6], [30, .8]]);
-  scratch(c, { n: 16000, len: 18, flow: follow([[240, 430, 8], [330, 450, 26], [385, 500, 66], [460, 520, 62]]), color: t => cool(t, .8), tone: (x, y, n) => light(n, [-.5, .9, .2], 3) * .26 + .05 });
-  bill(a, 'M96 384C140 374 190 372 246 380C244 404 232 428 210 447C194 452 160 446 132 430C112 418 98 402 96 384Z', 'low');
+  const a = art(W, H, K), { g, form, light, scratch, fill, line } = a;
+  const chin = 'M214 404L432 446L520 470L540 660L452 640C446 580 436 540 410 516C370 492 300 486 220 486Z';
+  fill(chin, '#000'); const c = form(chin, [[9, .6], [28, .9]]);
+  scratch(c, { n: 26000, len: 30, wide: 1, loose: .07, bend: .1, flow: follow([[250, 450, 10], [340, 470, 16], [420, 520, 50], [450, 600, 76]]), color: t => cool(t, .95), tone: (x, y, n) => light(n, [-.45, .88, .1], 4) * .5 + .012 });
+  const p = 'M70 424C78 420 84 418 92 417' + saw(92, 417, 262, 412, 12, -7) + 'C270 440 262 468 240 488C196 500 164 494 138 478C108 462 84 446 70 424Z';
+  fill(p, '#030405'); const f = form(p, [[6, .7], [18, .9]]);
+  scratch(f, { n: 18000, len: 16, wide: .9, loose: .05, bend: .06, flow: follow([[110, 440, 70], [180, 460, 88], [250, 450, 92]]), color: t => cool(t), tone: (x, y, n) => light(n, [-.55, .82, .12], 3) * .7 + .015 });
+  g.save(); g.clip(new Path2D(p));
+  for (const d of ['M236 410C240 440 232 468 220 500', 'M210 410C214 440 206 470 196 500', 'M138 410C142 436 140 460 132 486']) { line(d, '#000', 6); g.save(); g.translate(-4, 0); line(d, 'rgba(190,206,216,.6)', 1.2); g.restore(); }
+  fill('M176 410C180 440 174 470 164 500L152 500C160 470 164 440 161 410Z', '#f6f4ec'); for (let i = 0; i < 50; i++) line(`M${150 + rnd() * 28} ${412 + rnd() * 80}l${-1 - rnd() * 3} ${7 + rnd() * 9}`, 'rgba(0,0,0,.45)', 1);
+  g.restore(); line('M70 424C84 446 108 462 138 478C164 494 196 500 240 488', 'rgba(215,228,236,.55)', 1.3);
   return a.out;
 }
+// Inside: hot yellow going to black at the back, with the backward spines that real ones have.
 function mouth() {
-  const a = art(W, H, K), { g, form, light, scratch, fill } = a, p = 'M120 380C200 366 300 380 384 396C372 430 300 486 196 500C250 440 220 400 120 380Z';
-  const y = g.createLinearGradient(150, 0, 384, 0); y.addColorStop(0, '#c98a06'); y.addColorStop(.55, '#f7b916'); y.addColorStop(1, '#8a5600'); fill(p, y);
-  const f = form(p, [[14, .8]]); scratch(f, { n: 5000, len: 26, loose: .08, flow: follow([[200, 400, 6], [330, 400, 8], [260, 470, -22]]), color: t => rnd() < .5 ? `rgba(255,225,120,${t * .7})` : `rgba(90,50,0,${t * .6})`, tone: () => .5 });
+  const a = art(W, H, K), { g, form, light, scratch, fill, line } = a, p = 'M140 412L264 408L434 446L238 522C240 486 222 440 140 412Z';
+  const y = g.createRadialGradient(300, 470, 10, 330, 480, 190); y.addColorStop(0, '#ffcf3a'); y.addColorStop(.4, '#f0a205'); y.addColorStop(.75, '#8a4a00'); y.addColorStop(1, '#1c0c00'); fill(p, y);
+  const f = form(p, [[12, .9]]);
+  scratch(f, { n: 16000, len: 30, loose: .06, flow: follow([[200, 420, 8], [340, 440, 12], [300, 560, -60], [380, 500, -40]]), color: t => rnd() < .45 ? `rgba(255,226,130,${t * .8})` : `rgba(40,16,0,${t * .8})`, tone: () => .55 });
+  const throatHole = g.createRadialGradient(392, 468, 2, 392, 468, 66); throatHole.addColorStop(0, '#000'); throatHole.addColorStop(.5, 'rgba(0,0,0,.85)'); throatHole.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.clip(new Path2D(p)); g.fillStyle = throatHole; g.fillRect(300, 400, 150, 160); g.restore();
+  for (let i = 0; i < 11; i++) { const x = 200 + i * 19, y0 = 410 + Math.max(0, x - 264) * .21; fill(`M${x} ${y0}Q${x + 8} ${y0 + 16} ${x + 20} ${y0 + 34 - i * 1.2}Q${x + 15} ${y0 + 10} ${x + 12} ${y0 + 1}Z`, '#ffe9a0'); line(`M${x} ${y0}Q${x + 8} ${y0 + 16} ${x + 20} ${y0 + 34 - i * 1.2}`, 'rgba(60,26,0,.8)', 1.2); }
+  // tongue: thin and pointed
+  const t = 'M196 486C250 474 320 458 396 450C356 484 300 504 232 506C222 498 210 492 196 486Z'; fill(t, '#3a1700'); const q = form(t, [[6, .9]]); scratch(q, { n: 4000, len: 20, loose: .05, flow: () => -.2, color: v => `rgba(255,190,70,${v})`, tone: (x, y, n) => light(n, [-.1, -1, .2], 2) });
+  return a.out;
+}
+// Drawn apart from the head, so it can be the first thing you see.
+function eye() {
+  const a = art(W, H, K), { g, fill, line } = a, p = 'M414 374L516 332C528 348 504 386 456 387C436 387 422 382 414 374Z';
+  fill(p, '#000'); g.save(); g.clip(new Path2D(p));
+  const i = g.createRadialGradient(472, 364, 3, 472, 362, 38); i.addColorStop(0, '#fff3b0'); i.addColorStop(.35, '#ffc61c'); i.addColorStop(.75, '#c46a00'); i.addColorStop(1, '#2a0f00'); g.beginPath(); g.arc(472, 362, 36, 0, 7); g.fillStyle = i; g.fill();
+  for (let k = 0; k < 90; k++) { const r = rnd() * 7, c = Math.cos(r), s = Math.sin(r); line(`M${472 + c * 9} ${362 + s * 9}L${472 + c * 35} ${362 + s * 35}`, rnd() < .5 ? 'rgba(70,24,0,.5)' : 'rgba(255,240,170,.4)', .8); }
+  const sh = g.createLinearGradient(458, 350, 467, 372); sh.addColorStop(0, 'rgba(0,0,0,.9)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(400, 325, 140, 70); g.restore();
+  line(p, 'rgba(0,0,0,1)', 3); line('M414 374C422 382 436 387 456 387C504 386 528 348 516 332', 'rgba(210,190,140,.5)', 1.3);
   return a.out;
 }

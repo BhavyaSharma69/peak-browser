@@ -397,7 +397,7 @@
   addEventListener('scroll', () => name.classList.remove('show'), { passive: true });
 
   // ---- the bird has opinions
-  const lines = ['47 tabs. I can hear them from here.', 'I’m not a penguin.', 'You have the same page open twice. I checked.', 'I hold my breath for a living. What does your laptop do?', 'Close the recipe. You’re having noodles.', 'Still not a penguin.', 'That tab from March isn’t coming back to you.', 'Stop poking me and download something.'];
+  const lines = ['47 tabs. I only need three.', 'I am not a penguin.', 'I can see your cursor.', 'You left a tab open in March. I remember it.', 'Close the recipe. We both know it’s noodles.', 'The last person who said “penguin” has no tabs now.', 'I can hear your fan from here.', 'Go on. Poke me again.'];
   const says = $('.says');
   let next = 0, shut, hush;
   const speak = () => {
@@ -409,7 +409,13 @@
     hush = setTimeout(() => says.classList.remove('on'), 5200);
   };
   $('.poke').addEventListener('click', speak);
-  setTimeout(() => { if (!next && scrollY < 80) speak(); }, 1400);
+  setTimeout(() => { if (!next && scrollY < 80) speak(); }, 3600);
+  // The eye follows you.
+  const pupil = $('.pupil');
+  addEventListener('pointermove', e => {
+    const b = bird.getBoundingClientRect(), dx = e.clientX - b.left - b.width * .472, dy = e.clientY - b.top - b.height * .33, far = Math.hypot(dx, dy) || 1, k = Math.min(1, far / 200);
+    pupil.style.transform = `translate(${(dx / far * k * b.width * .013).toFixed(1)}px,${(dy / far * k * b.width * .007).toFixed(1)}px)`;
+  }, { passive: true });
 
   // ---- themes
   const themes = [
