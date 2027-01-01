@@ -1,0 +1,60 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width">
+<meta http-equiv=Content-Security-Policy content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Climb</title>
+<style>/*theme*/
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);display:grid;place-content:center;min-height:100vh;text-align:center}
+canvas{width:min(92vw,900px);height:auto;background:var(--card);border:1px solid var(--line);border-radius:calc(14px*var(--r));cursor:pointer;touch-action:none}
+p{color:var(--dim);margin:14px 0 0;font-size:14px}b{color:var(--fg)}
+</style>
+<body class=climb><canvas id=c width=900 height=340 aria-label="Climb, a jumping game"></canvas>
+<p>Space or click to jump. Press again in the air for a second jump. <b id=best></b></p>
+<script>
+'use strict';
+const canvas = document.getElementById('c'), g = canvas.getContext('2d'), css = getComputedStyle(document.body);
+const ink = n => css.getPropertyValue('--' + n).trim();
+const W = 900, H = 340, font = css.fontFamily;
+let best = 0; try { best = +localStorage.peakClimb || 0; } catch {}
+let goat, rocks, score, speed, state = 'ready', last = 0, left = 0, slope = 0;
+const showBest = () => { document.getElementById('best').textContent = best ? 'Best: ' + best + ' m' : ''; };
+function reset() { goat = { y: 0, v: 0, jumps: 0 }; rocks = []; score = 0; speed = 330; left = 1.1; }
+function jump() {
+  if (state !== 'on') { if (state === 'over' && performance.now() - last < 350) return; reset(); state = 'on'; last = performance.now(); requestAnimationFrame(frame); return; }
+  if (goat.jumps < 2) { goat.v = goat.jumps ? 520 : 610; goat.jumps++; }
+}
+// The ground goes up to the right, so the height depends on where you are.
+const ground = x => 300 - x * 0.09;
+function step(t) {
+  score += speed * t / 40; speed = Math.min(780, speed + 9 * t); slope += speed * t;
+  goat.v -= 1750 * t; goat.y += goat.v * t;
+  if (goat.y <= 0) { goat.y = 0; goat.v = 0; goat.jumps = 0; }
+  left -= t;
+  if (left <= 0) { const tall = 26 + Math.random() * 34; rocks.push({ x: W + 30, w: 24 + Math.random() * 30, h: tall }); left = 0.62 + Math.random() * 0.95; }
+  for (const r of rocks) r.x -= speed * t;
+  rocks = rocks.filter(r => r.x > -80);
+  const a = 128, b = 164;
+  if (rocks.some(r => b - 6 > r.x + 5 && a + 6 < r.x + r.w - 5 && goat.y < r.h - 7)) { state = 'over'; last = performance.now(); best = Math.max(best, Math.floor(score)); try { localStorage.peakClimb = best; } catch {} showBest(); }
+}
+function peaks(off, base, tall, wide, color, alpha) {
+  g.globalAlpha = alpha; g.fillStyle = color; g.beginPath(); g.moveTo(0, H);
+  for (let i = -1; i <= W / wide + 2; i++) { const x = i * wide - off % wide, n = Math.floor(off / wide) + i; g.lineTo(x, base); g.lineTo(x + wide / 2, base - tall * (0.55 + 0.45 * Math.abs(Math.sin(n * 12.9898)))); }
+  g.lineTo(W, H); g.fill(); g.globalAlpha = 1;
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  peaks(slope * 0.06, 270, 190, 300, ink('accent'), 0.16); peaks(slope * 0.16, 290, 130, 220, ink('accent'), 0.24);
+  g.fillStyle = ink('dim'); g.beginPath(); g.moveTo(0, ground(0)); g.lineTo(W, ground(W)); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  g.fillStyle = ink('fg');
+  for (const r of rocks) { const y = ground(r.x + r.w / 2) + 3; g.beginPath(); g.moveTo(r.x, y); g.lineTo(r.x + r.w * 0.28, y - r.h * 0.8); g.lineTo(r.x + r.w * 0.55, y - r.h); g.lineTo(r.x + r.w, y); g.fill(); }
+  // The goat
+  const x = 128, y = ground(146) - goat.y, run = state === 'on' && goat.y === 0 ? Math.sin(slope / 13) * 6 : goat.y ? 6 : 0;
+  g.strokeStyle = g.fillStyle = ink('accent'); g.lineWidth = 4; g.lineCap = 'round';
+  for (const [lx, d] of [[6, run], [11, -run], [27, run], [32, -run]]) { g.beginPath(); g.moveTo(x + lx, y - 14); g.lineTo(x + lx + d, y - 1); g.stroke(); }
+  g.beginPath(); g.ellipse(x + 18, y - 21, 19, 10, -0.08, 0, 7); g.fill(); g.beginPath(); g.ellipse(x + 39, y - 35, 9, 6, 0.35, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(x + 28, y - 22); g.lineTo(x + 36, y - 36); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(x + 36, y - 40); g.quadraticCurveTo(x + 33, y - 54, x + 24, y - 53); g.moveTo(x + 43, y - 29); g.lineTo(x + 42, y - 22); g.stroke();
+  g.fillStyle = ink('fg'); g.font = '600 20px ' + font; g.textAlign = 'right'; g.fillText(Math.floor(score) + ' m', W - 20, 34);
+  if (state !== 'on') { g.textAlign = 'center'; g.font = '600 30px ' + font; g.fillText(state === 'ready' ? 'Climb' : 'You slipped at ' + Math.floor(score) + ' m', W / 2, 120); g.font = '16px ' + font; g.fillStyle = ink('dim'); g.fillText(state === 'ready' ? 'Press space to start' : 'Press space to try again', W / 2, 150); }
+}
+function frame(now) { if (state !== 'on') return; step(Math.min(0.033, (now - last) / 1000)); if (state === 'on') last = now; draw(); requestAnimationFrame(frame); }
+addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'ArrowUp') && !e.metaKey) { e.preventDefault(); if (!e.repeat) jump(); } });
+canvas.addEventListener('pointerdown', jump); reset(); showBest(); draw();
+</script>

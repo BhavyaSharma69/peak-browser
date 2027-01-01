@@ -1,0 +1,49 @@
+[package]
+name = "peak"
+version = "5.5.0"
+edition = "2021"
+description = "A light web browser for old Macs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Passwords and backups: well-known encryption, nothing home-made.
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+getrandom = "0.2"
+sha2 = { version = "0.10", default-features = false }
+flate2 = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+block2 = "0.6"
+objc2 = "0.6"
+# Only the parts that are used, which keeps the first build short.
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std", "NSArray", "NSAttributedString", "NSBundle", "NSData", "NSDate", "NSDictionary", "NSEnumerator", "NSError", "NSGeometry",
+    "NSNotification", "NSObjCRuntime", "NSObject", "NSPathUtilities", "NSRange", "NSRunLoop",
+    "NSSet", "NSString", "NSTimer", "NSURL", "NSURLRequest", "NSURLResponse", "NSValue"
+] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std", "block2", "objc2-core-foundation", "NSAlert", "NSAppearance", "NSApplication", "NSAttributedString", "NSBezierPath", "NSButton", "NSButtonCell",
+    "NSCell", "NSColor", "NSControl", "NSEvent", "NSFont", "NSFontDescriptor", "NSGraphics", "NSImage", "NSImageRep", "NSMenu",
+    "NSMenuItem", "NSOpenPanel", "NSPanel", "NSPopUpButton", "NSParagraphStyle", "NSPasteboard", "NSPrintInfo",
+    "NSPrintOperation", "NSResponder", "NSRunningApplication", "NSSavePanel", "NSStringDrawing", "NSTrackingArea", "NSUserInterfaceItemIdentification", "NSText",
+    "NSSecureTextField", "NSScreen", "NSTextField", "NSTextFieldCell", "NSTextView", "NSView", "NSWindow", "NSWorkspace"
+] }
+objc2-web-kit = { version = "0.3", default-features = false, features = [
+    "std", "block2", "objc2-core-foundation", "objc2-app-kit", "WKContentRuleList", "WKContentRuleListStore",
+    "WKContentWorld", "WKDownload", "WKDownloadDelegate", "WKFindConfiguration", "WKFindResult",
+    "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate",
+    "WKNavigationResponse", "WKOpenPanelParameters", "WKPreferences", "WKScriptMessage",
+    "WKScriptMessageHandler", "WKSecurityOrigin", "WKUIDelegate", "WKURLSchemeHandler",
+    "WKURLSchemeTask", "WKUserContentController", "WKUserScript", "WKWebView",
+    "WKWebViewConfiguration", "WKWebpagePreferences", "WKWebsiteDataStore", "WKWindowFeatures"
+] }
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

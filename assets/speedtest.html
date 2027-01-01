@@ -1,0 +1,41 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width">
+<title>Browser speed test</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f9;--fg:#17222d;--dim:#5c6b7a;--line:#dbe3ea;--hit:#2468a8;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#141b23;--fg:#e6ecf2;--dim:#8796a6;--line:#2a3541;--hit:#86bdf0;--on:#0f1a26}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:10vh 24px 48px}h1{font-size:24px;font-weight:600;margin:0 0 6px}p{color:var(--dim);margin:0 0 20px}
+button{font:inherit;font-weight:600;padding:9px 20px;border:0;border-radius:8px;background:var(--hit);color:var(--on);cursor:pointer}button:disabled{opacity:.5}
+table{width:100%;border-collapse:collapse;margin:28px 0 20px}td{padding:9px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;font-variant-numeric:tabular-nums}
+#score{font-size:40px;font-weight:600;font-variant-numeric:tabular-nums}#box{position:absolute;left:-9999px;width:800px}
+</style>
+<main><h1>Browser speed test</h1>
+<p>Run this in each browser with other tabs closed. Lower times and a higher score are better.</p>
+<button id=go>Run test</button>
+<table><tbody id=out></tbody></table><div id=score aria-live=polite></div></main><div id=box></div>
+<script>
+const box = document.getElementById('box');
+const tests = {
+  'Maths': () => { let n = 0; for (let i = 2; n < 9000; i++) { let p = true; for (let j = 2; j * j <= i; j++) if (i % j === 0) { p = false; break; } if (p) n++; } let s = 0; for (let i = 1; i < 2e6; i++) s += Math.sin(i) * Math.sqrt(i); return s; },
+  'Data and text': () => { const a = Array.from({ length: 30000 }, (_, i) => ({ id: (i * 7919) % 30011, name: 'item ' + i })); const b = JSON.parse(JSON.stringify(a)); b.sort((x, y) => x.id - y.id); return b.map(x => x.name.toUpperCase()).join('').replace(/ITEM (\d)/g, '$1').length; },
+  'Building pages': () => { let h = 0; for (let r = 0; r < 4; r++) { box.textContent = ''; const f = document.createDocumentFragment(); for (let i = 0; i < 1500; i++) { const d = document.createElement('div'); d.innerHTML = '<b>Row ' + i + '</b> <span>some text that wraps</span>'; d.style.padding = (i % 7) + 'px'; f.append(d); } box.append(f); h += box.offsetHeight; } return h; },
+  'Changing layout': () => { let h = 0; const k = [...box.children]; for (let i = 0; i < 60; i++) { box.style.width = 400 + (i % 9) * 40 + 'px'; k[i].style.fontSize = 12 + (i % 5) + 'px'; h += box.offsetHeight; } return h; },
+  'Drawing': () => { const c = document.createElement('canvas'); c.width = 900; c.height = 600; const x = c.getContext('2d'); for (let i = 0; i < 6000; i++) { x.fillStyle = `hsl(${i % 360} 70% 50% / .5)`; x.beginPath(); x.arc((i * 37) % 900, (i * 53) % 600, 5 + (i % 30), 0, 7); x.fill(); } return x.getImageData(0, 0, 900, 600).data[9]; }
+};
+const pause = () => new Promise(r => setTimeout(r, 60));
+document.getElementById('go').onclick = async e => {
+  const out = document.getElementById('out'), score = document.getElementById('score');
+  e.target.disabled = true; out.textContent = ''; score.textContent = '';
+  let logs = 0;
+  for (const [name, run] of Object.entries(tests)) {
+    const tr = out.insertRow(); tr.insertCell().textContent = name; const cell = tr.insertCell(); cell.textContent = 'running';
+    await pause();
+    const t = [];
+    for (let i = 0; i < 5; i++) { const s = performance.now(); run(); t.push(Math.max(performance.now() - s, 1)); await pause(); }
+    t.sort((a, b) => a - b); logs += Math.log(t[2]); cell.textContent = t[2].toFixed(0) + ' ms';
+  }
+  box.textContent = '';
+  score.textContent = 'Score ' + Math.round(10000 / Math.exp(logs / Object.keys(tests).length));
+  e.target.disabled = false;
+};
+</script></html>
