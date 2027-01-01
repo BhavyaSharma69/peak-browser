@@ -518,6 +518,9 @@ impl App {
         } else if asked.is_empty() {
             self.open_tab(core::START, false);
         }
+        if !new && !self.st(|s| s.settings.toured) {
+            self.act("Take the tour");
+        }
         for url in asked {
             self.open_tab(&url, false);
         }
@@ -745,7 +748,7 @@ impl App {
             return;
         }
         let (session, history, mut last) = self.st(|s| {
-            let keep: Vec<&Tab> = s.tabs.iter().filter(|t| !t.private && t.url != core::WELCOME).collect();
+            let keep: Vec<&Tab> = s.tabs.iter().filter(|t| !t.private && t.url != core::WELCOME && t.url != core::TOUR).collect();
             let page = |t: &&Tab| Page { pinned: t.pinned, nested: keep.iter().any(|f| Some(f.id) == t.parent), ..Page::new(&t.url, &t.title) };
             let session = Session { active: keep.iter().position(|t| t.id == s.active).unwrap_or(0), tabs: keep.iter().map(page).collect() };
             (session, std::mem::take(&mut s.history_changed).then(|| s.history.clone()), s.session_saved)

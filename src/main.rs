@@ -8,6 +8,7 @@ mod splash;
 mod start;
 mod study;
 mod theme;
+mod tour;
 mod vault;
 #[cfg(target_os = "macos")]
 mod mac;

@@ -1453,6 +1453,11 @@ define_class!(
         fn askName(&self, _s: Option<&AnyObject>) {
             self.ask_name();
         }
+        #[unsafe(method(showTour:))]
+        fn showTour(&self, _s: Option<&AnyObject>) {
+            self.change(|s| s.toured = true);
+            self.open_tab(core::TOUR, false, false);
+        }
         #[unsafe(method(playClimb:))]
         fn playClimb(&self, _s: Option<&AnyObject>) {
             self.open_tab(core::CLIMB, false, false);
@@ -1956,7 +1961,7 @@ impl Delegate {
         let (session, history) = self.st(|s| {
             let peek = s.extra.peek;
             let keep: Vec<&Tab> =
-                s.tabs.iter().filter(|t| !t.private && !t.url.starts_with("about:") && Some(t.id) != peek).collect();
+                s.tabs.iter().filter(|t| !t.private && !t.url.starts_with("about:") && t.url != core::TOUR && Some(t.id) != peek).collect();
             let session = Session {
                 active: keep.iter().position(|t| t.id == s.active).unwrap_or(0),
                 tabs: keep
@@ -4229,6 +4234,7 @@ impl Delegate {
         }
 
         let m = menu("Tools");
+        add(&m, "Take the Tour", sel!(showTour:), "", C, 0);
         add(&m, "Change Your Name…", sel!(askName:), "", C, 0);
         add(&m, "Climb, an Offline Game", sel!(playClimb:), "", C, 0);
         add(&m, "Browser Speed Test", sel!(speedTest:), "", C, 0);

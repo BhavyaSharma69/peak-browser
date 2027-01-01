@@ -7,7 +7,7 @@ use windows::core::HSTRING;
 use windows::Win32::UI::Shell::ShellExecuteW;
 
 /// Everything the menus offer: its name, its key with Ctrl+Shift, and its key with Ctrl+Alt.
-const ACTIONS: [(&str, Option<char>, Option<char>); 29] = [
+const ACTIONS: [(&str, Option<char>, Option<char>); 30] = [
     ("New tab", None, None),
     ("New private tab", Some('N'), None),
     ("Reopen closed tab", Some('T'), None),
@@ -37,6 +37,7 @@ const ACTIONS: [(&str, Option<char>, Option<char>); 29] = [
     ("Keep this site light", None, None),
     ("Show hidden parts again", None, None),
     ("Climb, an offline game", None, None),
+    ("Take the tour", None, None),
 ];
 
 const MAIN_MENU: &[&str] = &[
@@ -45,7 +46,7 @@ const MAIN_MENU: &[&str] = &[
     "Highlight selected text", "Save article for offline", "Print", "",
     "Player or full YouTube", "Play next in queue", "",
     "Put other tabs to sleep", "Close other tabs", "",
-    "Climb, an offline game", "Settings",
+    "Take the tour", "Climb, an offline game", "Settings",
 ];
 const SITE_MENU: &[&str] = &[
     "Allow ads on this site", "Keep this site light", "",
@@ -284,6 +285,10 @@ impl App {
             "Reading list" => self.open_tab(core::READING, false),
             "Settings" => self.open_tab(core::SETTINGS, false),
             "Climb, an offline game" => self.open_tab(core::CLIMB, private),
+            "Take the tour" => {
+                self.change(|s| s.toured = true);
+                self.open_tab(core::TOUR, false);
+            }
             "Downloads" => {
                 if let Some(v) = self.active_web().and_then(|w| w.view.cast::<ICoreWebView2_9>().ok()) {
                     unsafe {
@@ -454,7 +459,11 @@ impl App {
                 if first || name.as_deref() != Some("") {
                     self.change(|s| s.name = Some(name.unwrap_or_default()));
                 }
-                self.go(id, if first { core::START } else { core::SETTINGS });
+                let tour = first && !self.st(|s| s.settings.toured);
+                if tour {
+                    self.change(|s| s.toured = true);
+                }
+                self.go(id, if tour { core::TOUR } else if first { core::START } else { core::SETTINGS });
                 self.reload_own(Some(id));
                 return;
             }

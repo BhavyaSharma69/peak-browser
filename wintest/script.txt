@@ -7,7 +7,18 @@ type Tester
 key enter
 wait 3000
 state
+shot 02-tour
+js document.querySelector('label[for=s2]').getBoundingClientRect().y
+js document.querySelector('label[for=s2]').click()
+wait 5500
+shot 02b-tour
+js document.querySelector('#s5').click()
+wait 4500
+shot 02c-tour
+go peak://start
+wait 1500
 shot 02-start
+state
 key ctrl+l
 type localhost:8123
 wait 500

@@ -64,6 +64,8 @@ pub struct Settings {
     pub backup_asked: u64,
     /// What to call you. None until Peak has asked, empty if you'd rather not say.
     pub name: Option<String>,
+    /// Has seen the tour.
+    pub toured: bool,
     /// Number of the theme, and of another one for the night.
     pub theme: u8,
     pub theme_night: Option<u8>,
@@ -99,6 +101,7 @@ impl Default for Settings {
             accounts: vec![],
             lists: 1,
             name: None,
+            toured: false,
             theme: 0,
             theme_night: None,
             motion: true,
@@ -876,6 +879,8 @@ const STYLE: &str = include_str!("../assets/pages.css");
 pub const SETTINGS: &str = "peak://settings";
 /// Asks for your name, where there is no better place to ask.
 pub const WELCOME: &str = "peak://welcome";
+/// Shows how tabs and YouTube work. Opens by itself once.
+pub const TOUR: &str = "peak://tour";
 pub const PASSWORDS: &str = "peak://passwords";
 pub const NOTES: &str = "peak://notes";
 pub const READING: &str = "peak://reading";
@@ -1183,6 +1188,7 @@ fn settings_page(s: &Settings, f: &Facts) -> String {
             Some(n) if !n.is_empty() => format!("{}. Only used to greet you on a new tab.", escape(n)),
             _ => "Used to greet you on a new tab. It isn't sent anywhere.".to_string(),
         }, "Change…", "peak://set/name"),
+        button("The tour", "How tabs work, and how to move around YouTube. Takes a minute.", "Show", TOUR),
         "</div><h2>Theme</h2>".into(),
         crate::start::chooser(s, f.dark),
         "<h2>Websites</h2><div class=card>".into(),
@@ -1332,6 +1338,7 @@ fn built_in(url: &str, s: &Settings, f: &Facts) -> Option<String> {
             let form = format!("<form class=seek action=\"peak://set/name\"><input name=q maxlength=30 autocomplete=off autofocus placeholder=\"{now}\" aria-label=\"Your name\"><p><button class=btn>Save</button> &nbsp; <a href=\"peak://set/name?none\">No name, thanks</a></p></form>");
             shell(title, class, "form-action peak:", &format!("<main><h1>{title}</h1><p>What should Peak call you? It greets you with it on a new tab, and doesn't send it anywhere.</p>{form}</main>"))
         }
+        "tour" => crate::tour::page(class, cfg!(windows)),
         "climb" => {
             let t = theme::now();
             include_str!("../assets/climb.html").replace("/*theme*/", &crate::start::vars(t, t.is_dark(f.dark)))

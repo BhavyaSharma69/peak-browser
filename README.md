@@ -37,6 +37,10 @@ Not there yet: swipes, the command bar, split view, peek, the mini player, the G
 
 It is tested by a script on a Windows machine at GitHub (`wintest/`), which also takes screenshots. No one has used it daily yet.
 
+## New in 5.7
+
+- **A short tour** opens once: how sleeping tabs and stacks work, and every YouTube gesture, each with a small moving drawing. Skip it any time. To see it again, choose **Tools > Take the Tour** on a Mac, the menu button on Windows, or **Settings**. Windows has no swipes, so its tour shows clicks and keys instead.
+
 ## New in 5.6
 
 - **Peak asks what to call you** the first time it starts, and greets you with that name on a new tab. You can skip it, or change it later in Settings. Before, it used the name of the Mac's account without asking.
