@@ -369,9 +369,11 @@ impl App {
         }
         let host = core::site(url).unwrap_or_default();
         let (clean, light, stack, splash) = self.st(|s| (s.settings.clean_links, s.settings.light_video, s.settings.stack, s.settings.splash));
-        if by_hand && stack && !asked && !again && core::light_video(url).is_none() {
+        // One that only leads on does so in its own tab.
+        let leading = core::leads_away(&here) || core::leads_away(&source);
+        if by_hand && stack && !asked && !again && !leading && core::light_video(url).is_none() {
             // A link to another website opens under this tab.
-            if core::site(&source).is_some_and(|now| !core::same_site(&now, &host)) {
+            if core::site(&source).is_some_and(|now| !core::same_site(&now, &host) || core::leads_away(url)) {
                 let url = core::clean_link(url).unwrap_or(url.to_string());
                 self.later(move |app| app.open_under(id, &url, false));
                 return false;
@@ -440,7 +442,7 @@ impl App {
             if !title.is_empty() && !url.contains(title.trim_end_matches('/')) {
                 t.title = title;
             }
-            if !t.loading && !t.private && core::is_web(&url) {
+            if !t.loading && !t.private && core::is_web(&url) && !core::leads_away(&url) {
                 core::add_history(&mut s.history, &core::lasting(&url), &t.title);
                 s.history_changed = true;
             }

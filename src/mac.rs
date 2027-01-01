@@ -2798,7 +2798,7 @@ impl Delegate {
                 }
                 let outside = clicked && target.is_some() && core::is_web(&url) && core::light_video(&url).is_none();
                 if outside && !peeking && self.st(|s| s.settings.stack) {
-                    if core::site(&here).is_some_and(|now| !core::same_site(&now, &host)) {
+                    if core::site(&here).is_some_and(|now| !core::same_site(&now, &host) || core::leads_away(&url)) {
                         return (P::Cancel, After::Under(core::clean_link(&url).unwrap_or(url)));
                     }
                 }

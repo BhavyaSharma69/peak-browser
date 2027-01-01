@@ -494,6 +494,21 @@ pub fn swipe_account(stack: &[(u64, bool)], now: u64, forward: bool) -> Option<u
     Some(to).filter(|id| *id != now)
 }
 
+/// An address that only leads on to another website, as search engines use for
+/// their results. It looks like the same site, but isn't.
+pub fn leads_away(url: &str) -> bool {
+    let Some(host) = site(url) else { return false };
+    let path = url.split(['?', '#']).next().and_then(|u| u.split_once("://")).and_then(|u| u.1.split_once('/')).map_or("", |p| p.1);
+    match main_word(&host) {
+        "google" => host.starts_with("google.") && ["goto", "url"].contains(&path),
+        "brave" => path.starts_with("go/"),
+        "bing" => path.starts_with("ck/"),
+        "duckduckgo" => path == "l/" || path == "y.js",
+        "youtube" => path == "redirect",
+        _ => false,
+    }
+}
+
 /// The list that a page was opened from, such as search results, and the place in it.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct Trail {
@@ -1482,6 +1497,16 @@ pub fn picture_type(b: &[u8]) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leads() {
+        for u in ["https://www.google.com/goto?url=CAE", "https://www.google.co.in/url?q=x", "https://search.brave.com/go/v1#Ae", "https://www.bing.com/ck/a?x", "https://duckduckgo.com/l/?uddg=x"] {
+            assert!(leads_away(u), "{u}");
+        }
+        for u in ["https://www.google.com/search?q=goto", "https://mail.google.com/url", "https://search.brave.com/search?q=go/", "https://a.com/goto", "https://www.youtube.com/watch?v=1", "peak://start"] {
+            assert!(!leads_away(u), "{u}");
+        }
+    }
 
     #[test]
     fn swipes_through_lists() {
