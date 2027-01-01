@@ -1,102 +1,290 @@
-// The name in black glass. gold-shape.webp says which way each point of the letters faces,
-// and this decides what they reflect: a dark room with two gold lines of light and one red one.
 (() => {
-  const c = document.querySelector('.gold canvas');
-  const gl = c?.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
-  if (!gl) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const frag = `precision highp float;
-uniform sampler2D s; uniform vec2 r, m; uniform float t, up, tall;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-float flow(vec2 p){ return noise(p)*.62 + noise(p*2.03+7.)*.38; }
-float lamp(float x, float a, float b, float soft){ return smoothstep(a-soft, a+soft, x) * (1. - smoothstep(b-soft, b+soft, x)); }
-vec3 room(vec3 d, vec2 q, float calm){
-  float wob = flow(q*1.1 + vec2(t*.045, -t*.03)) - .5;
-  float y = d.y + wob*.34, x = d.x + (flow(q*.9 + 31. - t*.035) - .5)*.3;
-  vec3 gold = vec3(1.,.70,.27), red = vec3(.95,.03,.07);
-  // the room itself: barely there
-  vec3 col = vec3(.60,.64,.72)*(.012 + .055*smoothstep(-.1,.95,y)*smoothstep(1.25,.5,y) + .03*lamp(x,.25,.7,.2));
-  float a = lamp(y, .54, .61, .03)*calm, b = lamp(y, .295, .32, .02)*calm;
-  col += gold*(a*1.15 + b*.5) + vec3(.35,.28,.16)*a*a;
-  col += red*lamp(y, -.71, -.60, .035)*mix(.35, 1., calm);
-  // your light
-  vec2 k = d.xy - m; float l = dot(k,k); col += gold*(exp(-l*46.)*1.5 + exp(-l*7.)*.20);
-  return col;
-}
-// One point of the letters: colour, and how much of it is there.
-vec4 metal(vec2 uv){
-  if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return vec4(0);
-  vec3 k = texture2D(s, uv).rgb; float a = smoothstep(.35, .65, k.b); if (a <= 0.) return vec4(0);
-  vec2 q = uv*vec2(1600./620., 1.)*2.2;
-  vec2 n = vec2(k.r, 1.-k.g)*2.-1.; n.y += 0.;
-  float e = .02; vec2 rip = vec2(flow(q*1.7+vec2(e,0)+t*.05)-flow(q*1.7-vec2(e,0)+t*.05), flow(q*1.7+vec2(0,e)+t*.05)-flow(q*1.7-vec2(0,e)+t*.05))/(2.*e);
-  n = clamp(n + rip*.07, -.999, .999); float z = sqrt(max(.0, 1. - dot(n,n))); vec3 N = normalize(vec3(n, z + .02));
-  vec3 R = vec3(2.*N.z*N.xy, 2.*N.z*N.z - 1.);
-  vec3 col = room(R, q, smoothstep(.16, .5, N.z)); float f = pow(1. - N.z, 4.);
-  col += f*vec3(.10,.10,.115)*smoothstep(-.6,.6,N.y); col *= smoothstep(.4, .95, k.b);
-  return vec4(col, a);
-}
+const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)'), hero = document.querySelector('.sc-summit');
+/* Pause what moves when it is off screen. */
+const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('sc-off', !e.isIntersecting)));
+document.querySelectorAll('.sc-summit,.sc-camp').forEach(el => io.observe(el));
+if (!hero) return;
+const near = { x: 0, y: 0, wind: 0 }, aim = { x: 0, y: 0 };
+/* Far layers lag behind on scroll, and every layer leans a little with the cursor. */
+const layers = [['.sc-aurora', .2, 7], ['.sc-stars', .22, 5], ['.sc-moon', .18, 9], ['.sc-far', .1, 15], ['.sc-left', .05, 8], ['.sc-peak', 0, 24], ['.sc-front', 0, 40], ['.sc-pines', 0, 40]].map(([s, k, m]) => [hero.querySelector(s), k, m]);
+const lean = () => {
+  const y = still.matches ? 0 : Math.min(Math.max(0, scrollY), hero.offsetHeight);
+  for (const [el, k, m] of layers) el.style.transform = `${el.matches('.sc-peak') ? 'translateX(-50%) ' : ''}translate(${(-near.x * m).toFixed(1)}px,${(y * k).toFixed(1)}px) scale(${m > 14 ? 1.07 : 1})`;
+};
+for (const [el, , m] of layers) if (m > 14) el.style.transformOrigin = '50% 100%';
+
+/* The northern lights */
+const sky = hero.querySelector('.sc-aurora'), gl = sky.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
+let paint = () => {};
+if (!gl) sky.classList.add('sc-plain');
+if (gl) {
+  const frag = `precision highp float; uniform vec2 r; uniform float t; uniform vec3 a, b;
+float h(float n){ return fract(sin(n)*43758.5453); }
+float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h(i), h(i+1.), f); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float k = i.x + i.y*57.; return mix(mix(h(k), h(k+1.), f.x), mix(h(k+57.), h(k+58.), f.x), f.y); }
 void main(){
-  vec2 f = gl_FragCoord.xy / r, uv = vec2(f.x, 1. - f.y);
-  float h = r.x/r.y*(620./1600.); // the picture's height on this canvas
-  vec2 p = vec2(uv.x, uv.y/h); // in the letters' own space
-  float floorY = .752;
-  vec3 col = vec3(0);
-  if (p.y > floorY) {
-    float d = p.y - floorY, w = noise(vec2(p.x*9., d*46. - t*.5))-.5, w2 = noise(vec2(p.x*30., d*120. + t*.8))-.5;
-    vec2 q = vec2(p.x + (w*.016 + w2*.005)*(.25+d*2.6), floorY - d*1.18 + w*.02*d);
-    vec4 a = metal(q);
-    col *= .55; col = mix(col, a.rgb, a.a*.7*exp(-d*7.));
-  } else { vec4 a = metal(p); col = mix(col, a.rgb, a.a); }
-  // one red line where the floor starts
-  col += vec3(.9,.03,.07)*(exp(-abs(p.y-floorY)*1400.)*.8 + exp(-abs(p.y-floorY)*60.)*.10)*smoothstep(.52,.0,abs(uv.x-.5));
-  // the lights come on from left to right
-  float on = smoothstep(0., .34, up*1.5 - uv.x - .02); col *= mix(.0, 1., on);
-  col += (hash(gl_FragCoord.xy + fract(t))-.5)*.008;
-  gl_FragColor = vec4(pow(max(col, 0.), vec3(.86)), 1.);
+  vec2 u = gl_FragCoord.xy/r; float x = u.x*r.x/r.y; vec3 c = vec3(0); float s = 0.;
+  for (int i = 0; i < 3; i++) {
+    float k = float(i), q = x*(.75+k*.3) + k*9.7;
+    float fold = n1(q*1.1 + t*.035)*1.3 + n1(q*2.7 - t*.05)*.42 + n1(q*6. + t*.08)*.10;
+    float base = .10 + k*.13 + fold*.30;
+    float d = u.y - base;
+    float rays = .45 + .55*n2(vec2((x + fold*.55)*26. + k*40., t*.16)) ; rays *= .6 + .4*n2(vec2((x+fold*.4)*70., t*.3));
+    float v = smoothstep(-.035, .03, d)*exp(-max(d, 0.)*(4.3 + k*.9))*rays*(.35 + .65*n1(q*.9 - t*.04 + 4.));
+    c += mix(a, b, smoothstep(.02, .42, d + k*.05))*v*(.95 - k*.2); s += v;
+  }
+  c *= smoothstep(1., .72, u.y)*(.45 + .55*smoothstep(0., .5, u.x)); c = c/(1. + .35*c);
+  c += (h(dot(gl_FragCoord.xy, vec2(.0671, .5837))*91.) - .5)*.012*min(1., s*4.);
+  c = max(c, 0.); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))*.55);
 }`;
-  const shader = (kind, text) => { const x = gl.createShader(kind); gl.shaderSource(x, text); gl.compileShader(x); gl.attachShader(prog, x); return x; };
-  const prog = gl.createProgram();
-  shader(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }');
-  const fs = shader(gl.FRAGMENT_SHADER, frag);
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getShaderInfoLog(fs)); return; }
-  gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 2, gl.FLOAT, false, 0, 0);
-  const at = Object.fromEntries(['r', 'm', 't', 'up'].map(k => [k, gl.getUniformLocation(prog, k)]));
-  const mouse = [-.35, .35], aim = [-.35, .35];
-  // An old laptop draws fewer points, and fewer still if frames come late.
-  let scale = Math.min(devicePixelRatio || 1, 1.25), seen = false, start = 0, last = 0, slow = 0, odd = false;
-  const size = () => { const k = Math.min(scale, 1900 / c.clientWidth); c.width = Math.max(1, c.clientWidth * k); c.height = Math.max(1, c.clientHeight * k); gl.viewport(0, 0, c.width, c.height); };
-  const paint = (time, up) => { gl.uniform2f(at.r, c.width, c.height); gl.uniform2f(at.m, ...mouse); gl.uniform1f(at.t, time); gl.uniform1f(at.up, up); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-  const frame = now => {
-    if (!seen || still.matches) { last = 0; return; }
-    start ||= now;
-    if (last) { slow = slow * .92 + (now - last) * .08; if (slow > 30 && scale > .75 && now - start > 1500) { scale = Math.max(.75, scale * .8); slow = 16; size(); } }
-    last = now;
-    requestAnimationFrame(frame);
-    if (odd = !odd) return; // 30 pictures a second is plenty
-    for (const i of [0, 1]) mouse[i] += (aim[i] - mouse[i]) * .11;
-    const s = (now - start) / 1000;
-    paint(s + 12, Math.min(1, s / 1.5) ** .8);
+  const g = gl.createProgram(), add = (k, src) => { const o = gl.createShader(k); gl.shaderSource(o, src); gl.compileShader(o); gl.attachShader(g, o); return o; };
+  add(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'); const f = add(gl.FRAGMENT_SHADER, frag);
+  gl.linkProgram(g);
+  if (gl.getProgramParameter(g, gl.LINK_STATUS)) {
+    gl.useProgram(g); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const at = gl.getAttribLocation(g, 'p'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    const u = k => gl.getUniformLocation(g, k), [ur, ut, ua, ub] = ['r', 't', 'a', 'b'].map(u);
+    const rgb = v => { const m = getComputedStyle(root).getPropertyValue(v).trim(); return [1, 3, 5].map(i => parseInt(m.slice(i, i + 2), 16) / 255); };
+    const dye = () => { gl.uniform3fv(ua, rgb('--aurora')); gl.uniform3fv(ub, rgb('--aurora-2')); paint(still.matches ? 40 : performance.now() / 1000 + 40); };
+    // Soft light needs few points: half the size looks the same.
+    const size = () => { sky.width = Math.min(900, sky.clientWidth * .5); sky.height = sky.width * sky.clientHeight / sky.clientWidth; gl.viewport(0, 0, sky.width, sky.height); gl.uniform2f(ur, sky.width, sky.height); dye(); };
+    paint = s => { gl.uniform1f(ut, s); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    new ResizeObserver(size).observe(sky);
+    new MutationObserver(dye).observe(root, { attributeFilter: ['data-theme'] });
+  } else console.warn(gl.getShaderInfoLog(f));
+}
+
+/* Snow, blown about by the cursor */
+const snow = hero.querySelector('.sc-snow'), ctx = snow.getContext('2d');
+let w = 0, h = 0, tint = '#fff', flakes = [];
+const fit = () => { const k = Math.min(devicePixelRatio || 1, 1.5); w = snow.clientWidth; h = snow.clientHeight; snow.width = w * k; snow.height = h * k; ctx.setTransform(k, 0, 0, k, 0, 0); tint = getComputedStyle(root).getPropertyValue('--snow').trim(); const n = Math.round(Math.min(130, w / 10)); flakes = Array.from({ length: n }, (_, i) => flakes[i] || { x: Math.random() * w, y: Math.random() * h, z: .35 + Math.random() ** 2 * 1.5, p: Math.random() * 7 }); };
+new ResizeObserver(fit).observe(snow);
+new MutationObserver(fit).observe(root, { attributeFilter: ['data-theme'] });
+const fall = (dt, s) => {
+  ctx.clearRect(0, 0, w, h); ctx.fillStyle = tint;
+  for (const f of flakes) {
+    f.x += (-16 * f.z + Math.sin(s * .7 + f.p) * 9 + near.wind * f.z) * dt; f.y += (24 + 30 * f.z) * dt;
+    if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w * 1.1; }
+    if (f.x < -6) f.x = w + 5; else if (f.x > w + 6) f.x = -5;
+    ctx.globalAlpha = Math.min(.9, .25 + f.z * .36); const r = .7 + f.z * 1.15;
+    ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 6.3); ctx.fill();
+  }
+};
+addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; near.wind += Math.max(-60, Math.min(60, e.movementX)) * 1.6; }, { passive: true });
+let last = 0, odd = false;
+const frame = now => {
+  requestAnimationFrame(frame);
+  if (still.matches || hero.classList.contains('sc-off') || root.classList.contains('asleep') || document.hidden) { last = 0; return; }
+  if (odd = !odd) return; // 30 pictures a second is plenty
+  const dt = last ? Math.min(.06, (now - last) / 1000) : .033; last = now;
+  near.x += (aim.x - near.x) * .07; near.wind = Math.max(-420, Math.min(420, near.wind * .94));
+  lean();
+  if (root.dataset.theme !== 'basic') { paint(now / 1000 + 40); fall(dt, now / 1000); }
+};
+lean();
+if (still.matches) { fit(); fall(0, 1); }
+requestAnimationFrame(frame);
+})();
+
+(() => {
+  const root = document.getElementById('np');
+  if (!root) return;
+  const $ = id => document.getElementById('np-' + id);
+  const MUSIC = 3, ESSAY = 5, LIMIT = 4, SHOWN = 12;
+  const titles = ["Untitled doc (14)", "how to start essay", "lab report FINAL 2", "panic songs", "is 2 am late",
+    "half an essay", "flights I won't book", "recipe I won't cook", "what day is it", "group work (just me)",
+    "wrong timetable", "PDF, page 1 of 412", "how to read faster", "notes from week 1", "week 2 notes (none)",
+    "bus times, missed it", "lab report FINAL 3", "napping upright", "do plants get lonely", "is cereal dinner",
+    "why am I like this", "citation generator", "how to cite a dream", "laptop fan loud why", "laptop fan louder why", "Untitled doc (15)",
+    "quiz, closes at 11:59", "email professor how", "synonyms for very", "synonyms for synonym", "map of campus, still lost",
+    "one more episode", "graph paper to print", "printer not found", "why is printer angry", "tiny desks for tiny rooms",
+    "free fonts, 900 of them", "how to fold fitted sheet", "budget (sad)", "jobs that involve naps", "course I forgot I took",
+    "alarm sounds, gentle", "alarm sounds, not gentle", "crumbs under space bar", "deadline countdown", "used xylophone, cheap", "zebra facts for a friend"];
+  // most awake first
+  const moods = [[40, 'Your fan is a helicopter now.'], [28, 'Still too hot for a lap.'], [16, 'The fan is considering landing.'],
+    [7, 'The battery has stopped sweating.'], [4, 'Cool, calm, one bad idea at a time.'], [0, 'You can hear birds again.']];
+  // Stomach drawings. ax: where the tube meets the tabs. c: middle of the belly.
+  // slots: [x, y, scale] from c, inside out; scale is the smallest stomach that holds every slot so far.
+  const guts = [
+    { box: "1000 290", ax: 326, c: [455,172], wall: 18, bit: 1.15, free: [610,205], body: "M300-40V34C300 62 268 58 222 47C118 26 34 84 34 164C34 244 130 274 320 274C540 274 690 268 806 232C858 216 878 214 892 236L908 262C920 282 960 268 952 244C936 190 900 138 826 118C720 92 560 98 440 82C378 74 352 62 352 30V-40Z", lit: "M392 72C420 79 430 80 440 82C560 98 720 92 826 118C880 133 915 164 936 206", slots: [[-37,12,0.36],[-82,11,0.38],[12,13,0.38],[61,12,0.42],[-134,9,0.46],[106,11,0.46],[-109,-31,0.48],[-156,-30,0.52],[-178,9,0.54],[158,9,0.56],[-203,-30,0.62],[-58,-32,0.62],[202,9,0.64],[-230,9,0.66],[-253,-31,0.72],[-14,-33,0.72],[254,9,0.74],[38,-34,0.76],[-275,10,0.78],[299,10,0.78],[82,-33,0.8],[-61,53,0.8],[-10,51,0.8],[-298,-32,0.82],[133,-32,0.82],[-108,54,0.82],[34,51,0.82],[-226,-76,0.84],[180,-30,0.84],[-155,55,0.84],[86,51,0.84],[227,-30,0.88],[348,11,0.88],[-205,54,0.88],[-278,-75,0.9],[-182,-76,0.9],[-131,-75,0.9],[-324,11,0.9],[130,52,0.9],[-250,53,0.94],[-350,-33,0.96],[277,-30,0.96],[181,54,0.96],[-323,-74,0.98],[397,12,0.98],[-373,12,1],[-302,52,1]] },
+    { box: "340 236", ax: 112, c: [158,132], wall: 10, bit: 0.72, free: [196,168], body: "M98-30V22C98 40 84 38 70 36C34 34 10 70 10 124C10 190 58 226 144 226C214 226 256 214 284 196C298 187 306 190 310 202L314 212C320 224 336 216 333 204C330 150 316 98 262 78C220 64 180 66 152 56C134 50 126 40 126 20V-30Z", lit: "M140 50C144 53 148 55 152 56C180 66 220 64 262 78C300 92 318 124 326 160", slots: [[-14,2,0.26],[14,2,0.26],[-39,0,0.4],[41,2,0.42],[2,22,0.42],[25,22,0.46],[-25,-24,0.48],[-28,24,0.5],[-55,-23,0.54],[66,0,0.58],[-69,-1,0.6],[56,22,0.6],[-2,-25,0.62],[-54,25,0.62],[79,23,0.64],[-41,-47,0.68],[29,-26,0.68],[-81,-22,0.7],[-12,49,0.72],[-66,-48,0.74],[12,49,0.74],[52,-25,0.76],[-93,-2,0.78],[-80,26,0.78],[109,25,0.78],[-42,47,0.78],[96,-1,0.8],[41,49,0.8],[-66,46,0.84],[-107,-22,0.88],[82,-24,0.88],[68,48,0.88],[-96,-49,0.9],[-14,-46,0.9],[120,-2,0.94],[-82,-70,0.96],[-52,-71,0.96],[15,-46,0.96],[135,26,0.96],[93,47,0.96],[-123,-2,0.98],[-109,25,0.98],[-1,70,0.98],[108,-22,1],[-96,46,1],[-27,72,1],[28,69,1]] }
+  ];
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-width: 640px)');
+  const svg = (tag, cls) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); if (cls) e.setAttribute('class', cls); return e; };
+  const moon = '<svg viewBox="0 0 18 18"><path d="M8 1.5A7.6 7.6 0 1 0 16.6 11 6.6 6.6 0 0 1 8 1.5z"/></svg>';
+  const marks = {
+    [MUSIC]: '<svg class="np-mark" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="3.4" height="12"/><rect x="6.3" y="2" width="3.4" height="12"/><rect x="11.6" y="2" width="3.4" height="12"/></svg>',
+    [ESSAY]: '<svg class="np-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.2 1l3.8 3.8-1.9 1.9-3.8-3.8zM8.3 3.9l3.8 3.8-6.6 6.6L1 15l.7-4.5z"/></svg>'
   };
-  const pic = new Image();
-  pic.onload = () => {
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pic);
-    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
-    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
-    c.parentNode.classList.add('live');
-    new ResizeObserver(() => { size(); if (still.matches) paint(12, 1); }).observe(c);
-    new IntersectionObserver(es => { const was = seen; seen = es[0].isIntersecting; if (seen && !was) requestAnimationFrame(frame); }).observe(c);
+  const stays = { [MUSIC]: 'playing music', [ESSAY]: 'has unsaved writing' };
+
+  const tabs = titles.map((title, i) => {
+    const el = document.createElement('button'), hue = (i * 7 + (i >> 2)) % 4, letter = title[0].toUpperCase();
+    el.type = 'button'; el.className = 'np-tab'; el.tabIndex = -1;
+    el.innerHTML = `<span class="np-i" aria-hidden="true"><b class="np-c${hue}">${letter}</b>${moon}</span><span class="np-t">${title}</span>${marks[i] || ''}<span class="np-sr"></span>`;
+    $('tabs').append(el);
+    const bit = svg('g', 'np-bit'), box = svg('rect', 'np-c' + hue), txt = svg('text', 'np-l' + hue);
+    for (const [k, v] of Object.entries({ x: -17, y: -17, width: 34, height: 34 })) box.setAttribute(k, v);
+    box.style.rx = 'calc(7px*var(--r))';
+    txt.setAttribute('y', 7); txt.textContent = letter;
+    bit.append(box, txt); $('bits').append(bit);
+    return { i, title, el, bit, sr: el.lastChild, awake: true, turn: (i * 37) % 25 - 12 };
+  });
+
+  let current = tabs[1], used = [current];      // used: awake tabs the visitor picked, oldest first
+  let belly = tabs.slice();                     // awake tabs by stomach slot, inside out
+  let crowded = true, queue = [], timer = 0, live = 0, gut, note = 'One is playing music. One is an essay you have not saved.';
+
+  const put = t => {
+    const k = belly.indexOf(t), s = gut.slots[k];
+    if (s) t.at = s;
+    t.bit.style.opacity = s ? 1 : 0;
+    t.bit.style.transform = `translate(${t.at[0]}px,${t.at[1]}px) rotate(${t.turn}deg) scale(${gut.bit * (s ? 1 : .2)})`;
   };
-  pic.src = 'img/gold-shape.webp?0aca9221';
-  addEventListener('pointermove', e => { const b = c.getBoundingClientRect(); aim[0] = ((e.clientX - b.left) / b.width * 2 - 1) * .8; aim[1] = Math.max(-1, Math.min(1, (1 - (e.clientY - b.top) / b.height * 2) * .8)); }, { passive: true });
-  window.gold = { paint, size, gl };
+
+  function nap(t) {
+    if (!t.awake) return;
+    t.awake = false;
+    t.el.classList.remove('np-load');
+    used = used.filter(u => u !== t);
+    const k = belly.indexOf(t), last = belly.pop();
+    if (last !== t) { belly[k] = last; put(last); }   // the outermost bite fills the gap
+    put(t);
+  }
+
+  function wake(t) {
+    if (t.awake) return;
+    t.awake = true;
+    belly.push(t);
+    if (!still.matches) {                             // drop in through the tube
+      t.bit.style.transition = 'none';
+      t.bit.style.transform = `translate(${gut.ax - gut.c[0]}px,${-gut.c[1]}px) scale(${gut.bit})`;
+      t.bit.getBoundingClientRect();
+      t.bit.style.transition = '';
+      t.el.classList.add('np-load');
+    }
+    put(t);
+  }
+
+  function draw() {
+    const n = belly.length, asleep = tabs.length - n, s = gut.slots[n - 1][2];
+    for (const t of tabs) {
+      t.el.classList.toggle('np-zz', !t.awake);
+      if (t === current) t.el.setAttribute('aria-current', 'true'); else t.el.removeAttribute('aria-current');
+      const sr = ', ' + (t.awake ? stays[t.i] || 'awake' : 'asleep');
+      if (t.sr.textContent !== sr) t.sr.textContent = sr;
+    }
+    $('belly').style.transform = `translate(${gut.ax * (1 - s)}px,0) scale(${s})`;
+    $('bits').style.transform = `translate(${gut.ax + (gut.c[0] - gut.ax) * s}px,${gut.c[1] * s}px)`;
+    root.classList.toggle('np-light', n <= 6);
+    root.classList.toggle('np-calm', n <= 3);
+    root.classList.toggle('np-late', !crowded);
+    spin?.updatePlaybackRate(n <= 3 ? 0 : n / 47);
+
+    const count = `${n} tabs awake${asleep ? `, ${asleep} asleep` : ''}.`, mood = moods.find(m => n >= m[0])[1];
+    $('count').textContent = count;
+    $('mood').textContent = mood;
+    $('note').textContent = note;
+    $('go-t').textContent = crowded ? 'Wait 5 minutes' : 'Wake everything up';
+    const rest = tabs.slice(SHOWN), up = rest.filter(t => t.awake).length;
+    $('more').textContent = `and ${rest.length} more, ${up === rest.length ? 'all awake' : up ? up + ' still awake' : 'all asleep'}`;
+    clearTimeout(live);                               // speak once things settle
+    live = setTimeout(() => { if (!queue.length) $('live').textContent = `${count} ${mood} ${note}`; }, 350);
+  }
+
+  // One queue, one timer: a new press replaces whatever was running.
+  function run(list, step, gap) {
+    clearInterval(timer);
+    queue = list;
+    if (still.matches) { queue.splice(0).forEach(step); trim(); return draw(); }
+    timer = setInterval(() => {
+      const t = queue.shift();
+      if (t) step(t);
+      if (!queue.length) { clearInterval(timer); trim(); }
+      draw();
+    }, gap);
+    draw();
+  }
+
+  function trim() {
+    if (crowded) return;
+    let gone;
+    while (used.filter(t => !stays[t.i]).length > LIMIT) nap(gone = used.find(t => !stays[t.i]));
+    return gone;
+  }
+
+  function pick(t) {
+    const slept = !t.awake;
+    wake(t);
+    current = t;
+    used = used.filter(u => u !== t).concat(t);
+    queue = queue.filter(q => q !== t);
+    const gone = queue.length ? null : trim();
+    if (slept) note = `“${t.title}” loaded again.` + (gone ? ` Only ${LIMIT} can stay up, so “${gone.title}” dozed off.` : '');
+    else if (stays[t.i]) note = t.i === MUSIC ? 'This one is playing music, so it never naps.' : 'You typed something here, so it never naps.';
+    rove(t);
+    draw();
+  }
+
+  $('go').addEventListener('click', () => {
+    crowded = !crowded;
+    if (crowded) {
+      note = 'All of them, for no reason, like before.';
+      run(tabs.filter(t => !t.awake), wake, 14);
+    } else {
+      used = [current];
+      note = 'The music and the essay refused to sleep. Click a tab to wake it.';
+      run(tabs.filter(t => t.awake && t !== current && !stays[t.i]), nap, 35);
+    }
+  });
+
+  // Toolbar: one tab stop, arrows move.
+  let stop;
+  function rove(t) { if (stop) stop.el.tabIndex = -1; stop = t; t.el.tabIndex = 0; }
+  const find = e => tabs.find(t => t.el === e.target.closest('.np-tab'));
+  $('tabs').addEventListener('click', e => { const t = find(e); if (t) pick(t); });
+  $('tabs').addEventListener('animationend', e => e.target.classList.remove('np-load'));
+  $('tabs').addEventListener('focusin', e => { const t = find(e); if (t) rove(t); });
+  $('tabs').addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const seen = tabs.filter(t => t.el.offsetWidth), at = seen.indexOf(stop), n = seen.length;
+    const mid = t => t.el.offsetLeft + t.el.offsetWidth / 2;
+    const row = dir => {
+      const rows = [...new Set(seen.map(t => t.el.offsetTop))], y = rows[rows.indexOf(stop.el.offsetTop) + dir];
+      return seen.filter(t => t.el.offsetTop === y).sort((a, b) => Math.abs(mid(a) - mid(stop)) - Math.abs(mid(b) - mid(stop)))[0];
+    };
+    const to = { ArrowRight: () => seen[(at + 1) % n], ArrowLeft: () => seen[(at - 1 + n) % n], ArrowDown: () => row(1), ArrowUp: () => row(-1),
+      Home: () => seen[0], End: () => seen[n - 1] }[e.key];
+    if (!to) return;
+    e.preventDefault();
+    to()?.el.focus();
+  });
+
+  const blades = $('blades');
+  let spin = null, seen = true;
+  function fan() {
+    if (still.matches) { spin?.cancel(); spin = null; return; }
+    spin ||= blades.animate([{ transform: 'none' }, { transform: 'rotate(360deg)' }], { duration: 420, iterations: Infinity });
+    seen ? spin.play() : spin.pause();
+  }
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; root.classList.toggle('np-off', !seen); fan(); }).observe(root);
+
+  function fit() {
+    gut = guts[phone.matches ? 1 : 0];
+    $('gut').setAttribute('viewBox', `0 0 ${gut.box}`);
+    root.style.setProperty('--np-w', gut.wall);
+    root.querySelectorAll('[data-np]').forEach(p => p.setAttribute('d', gut[p.dataset.np]));
+    $('free').setAttribute('x', gut.free[0]); $('free').setAttribute('y', gut.free[1]);
+    tabs.forEach(t => { t.at = [0, 0]; put(t); });
+    if (phone.matches && tabs.indexOf(stop) >= SHOWN) rove(tabs[0]);
+    draw();
+  }
+  phone.addEventListener('change', fit);
+  still.addEventListener('change', () => { fan(); draw(); });
+  rove(current);
+  fan();
+  fit();
 })();
 
 // A toy of Peak's smart swipes. Pages sit side by side on a strip and a camera
@@ -416,41 +604,18 @@ void main(){
   });
   const mark = (buttons, on, attr) => buttons.forEach(b => { b.setAttribute(attr, b === on); b.tabIndex = b === on ? 0 : -1; });
 
-  // ---- the door
-  const people = [
-    ['The one it came with', 'You still have the plastic on your remote.'],
-    ['The one everyone has', 'You clap when the plane lands.'],
-    ['The one with an AI sidebar', 'It wrote your mum’s birthday message. She knows.'],
-    ['The private one', 'You’ve told everyone about it. Very private.'],
-    ['No idea, I have 47 tabs open', 'That isn’t research. That’s hoarding.'],
-    ['Peak', 'Sorry, didn’t see you there.'],
-  ];
-  const ask = $('.ask'), verdict = $('.verdict');
-  const judge = b => {
-    mark($$('button', ask), b, 'aria-checked');
-    const [name, line] = people[b.value], ok = name === 'Peak';
-    $('span', verdict).textContent = line;
-    $('b', verdict).textContent = ok ? 'Go right in.' : 'Not tonight.';
-    verdict.classList.toggle('ok', ok);
-    verdict.getAnimations({ subtree: true }).forEach(a => { a.cancel(); a.play(); });
-  };
-  people.forEach(([name], i) => {
-    const b = document.createElement('button');
-    Object.assign(b, { type: 'button', value: i, textContent: name });
-    b.setAttribute('role', 'radio');
-    b.addEventListener('click', () => judge(b));
-    ask.append(b);
-  });
-  choose(ask, judge);
-  judge(ask.children[1]);
-
-  // ---- lights off: everything is black but a circle around the cursor
+  // ---- the headlamp: everything is dark but where you look
   const torch = $('.torch'), dark = $('.dark');
-  const switchTo = off => { root.classList.toggle('off', off); torch.setAttribute('aria-pressed', off); torch.textContent = off ? 'Lights on' : 'Lights off'; };
+  const switchTo = off => { root.classList.toggle('off', off); torch.setAttribute('aria-pressed', off); torch.textContent = off ? 'Lamp off' : 'Headlamp'; };
   torch.addEventListener('click', () => switchTo(!root.classList.contains('off')));
   addEventListener('keydown', e => { if (e.key === 'Escape') switchTo(false); });
   addEventListener('pointermove', e => { dark.style.setProperty('--x', e.clientX + 'px'); dark.style.setProperty('--y', e.clientY + 'px'); }, { passive: true });
-  addEventListener('scroll', () => $('.laser').style.setProperty('--p', scrollY / Math.max(1, root.scrollHeight - innerHeight)), { passive: true });
+  // ---- the altimeter: from the summit down to base camp
+  const alt = $('.alt'), feet = $('.alt b'), number = new Intl.NumberFormat('en');
+  let asked = false;
+  const height = () => { asked = false; const p = Math.min(1, Math.max(0, scrollY / Math.max(1, root.scrollHeight - innerHeight))); alt.style.setProperty('--p', p); feet.textContent = p > .985 ? 'Base camp' : number.format(Math.round(8849 - p * 3485)) + ' m'; };
+  addEventListener('scroll', () => { if (!asked) { asked = true; requestAnimationFrame(height); } }, { passive: true });
+  height();
 
   // ---- leave the page alone and it sleeps, like a tab in Peak
   const nap = $('.nap'), title = document.title;
@@ -473,38 +638,6 @@ void main(){
     if (!document.hidden) { back = setTimeout(() => { document.title = title; }, 2500); stir(); }
   });
 
-  // ---- 47 tabs. Touch one and it wakes up. Leave it and it doesn't stay.
-  const bars = $('.bars'), awake = $('.awake'), kept = new Set([8, 23, 38]);
-  const tabs47 = Array.from({ length: 47 }, (_, i) => { const e = document.createElement('i'); if (kept.has(i)) e.className = 'kept'; bars.append(e); return { e, v: kept.has(i) ? .55 : 0, goal: 0 }; });
-  let busy = false, before = 0;
-  const settle = now => {
-    const dt = Math.min(.05, (now - before) / 1000 || .016); before = now;
-    let up = 0, moving = false;
-    tabs47.forEach((t, i) => {
-      const rest = kept.has(i) ? .55 : 0;
-      t.v = t.goal > t.v ? t.v + (t.goal - t.v) * Math.min(1, dt * 16) : Math.max(rest, t.v - dt * .30);
-      t.goal = 0;
-      if (t.v > .06) up++;
-      if (t.v > rest + .001) moving = true;
-      t.e.style.setProperty('--v', t.v.toFixed(3));
-    });
-    awake.textContent = up;
-    busy = moving;
-    if (moving) requestAnimationFrame(settle);
-  };
-  const touch = e => {
-    const b = bars.getBoundingClientRect(), at = (e.clientX - b.left) / b.width * 47 - .5;
-    tabs47.forEach((t, i) => { t.goal = Math.max(t.goal, Math.exp(-((i - at) ** 2) / 5)); });
-    if (!busy) { busy = true; before = performance.now(); requestAnimationFrame(settle); }
-  };
-  bars.addEventListener('pointermove', touch);
-  bars.addEventListener('pointerdown', touch);
-  tabs47.forEach(t => t.e.style.setProperty('--v', t.v));
-
-  // ---- names get crossed off as you read down the list
-  const cross = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('out'); cross.unobserve(e.target); } }), { rootMargin: '0px 0px -22% 0px' });
-  $$('.who').forEach(w => cross.observe(w));
-
   // ---- themes
   const themes = [
     ['standard', 'Standard', 'Mountains that follow the time of day. It is night here, always.'],
@@ -524,11 +657,12 @@ void main(){
     frame.contentWindow.location.replace(new URL(`demo/${key}.html`, location.href));
     $('.bar').src = `demo/${key}.svg`;
   };
-  let worn = 'cockpit';
   const wear = b => {
-    worn = b.value;
+    root.dataset.theme = b.value;
     $('.about').textContent = b.title;
+    $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--sky').trim();
     mark($$('button', group), b, 'aria-checked');
+    group.style.setProperty('--mark', getComputedStyle(root).getPropertyValue('--action'));
     load(b.value);
   };
   for (const [key, name, about] of themes) {
@@ -540,10 +674,10 @@ void main(){
     group.append(b);
   }
   choose(group, wear);
-  wear($('[value=cockpit]', group));
+  wear(group.firstChild);
   const fit = () => view.style.setProperty('--k', view.clientWidth / 1180);
   new ResizeObserver(fit).observe(view);
-  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { near = true; o.disconnect(); load(worn); } }, { rootMargin: '600px' }).observe(view);
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { near = true; o.disconnect(); load(root.dataset.theme); } }, { rootMargin: '600px' }).observe(view);
 
   // ---- YouTube
   const moves = $('.moves'), demos = $$('.demo .win');
@@ -577,7 +711,7 @@ void main(){
     return i === t.length ? v : NaN;
   };
   const field = $('#sum'), out = $('.sum output');
-  const replies = { chrome: 'Who?', safari: 'Lovely icon.', edge: 'Nobody typed that on purpose.', firefox: 'Respect.', opera: 'Still going?', brave: 'Are you, though?', peak: 'Present.', hi: 'You’re early.', hello: 'You’re early.', help: 'No.', why: 'Why not.', 'am i cool': 'Download it and we’ll talk.', google: 'Ask it yourself.', penguin: 'He doesn’t work here anymore.', razorbill: 'We don’t talk about him.', falcon: 'Let go in the first round.', love: 'Error 404.', '42': 'You’ve read one book.', 'i love you': 'Get in line.' };
+  const replies = { chrome: 'Who?', safari: 'Lovely icon.', edge: 'Nobody typed that on purpose.', firefox: 'Respect.', opera: 'Still going?', brave: 'Are you, though?', peak: 'Present.', hi: 'You’re early.', hello: 'You’re early.', help: 'No.', why: 'Why not.', 'am i cool': 'Download it and we’ll talk.', google: 'Ask it yourself.', penguin: 'He fell.', everest: 'You’re on it.', love: 'Error 404.', '42': 'You’ve read one book.', 'i love you': 'I’m a browser.' };
   const tell = () => {
     const said = field.value.trim().toLowerCase().replace(/[?!.]+$/, ''), v = sum(field.value), ok = Number.isFinite(v), quip = Object.hasOwn(replies, said) && replies[said];
     out.textContent = quip || (ok ? '= ' + Number(v.toPrecision(10)) : said ? 'not a sum yet' : '');

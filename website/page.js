@@ -14,41 +14,18 @@
   });
   const mark = (buttons, on, attr) => buttons.forEach(b => { b.setAttribute(attr, b === on); b.tabIndex = b === on ? 0 : -1; });
 
-  // ---- the door
-  const people = [
-    ['The one it came with', 'You still have the plastic on your remote.'],
-    ['The one everyone has', 'You clap when the plane lands.'],
-    ['The one with an AI sidebar', 'It wrote your mum’s birthday message. She knows.'],
-    ['The private one', 'You’ve told everyone about it. Very private.'],
-    ['No idea, I have 47 tabs open', 'That isn’t research. That’s hoarding.'],
-    ['Peak', 'Sorry, didn’t see you there.'],
-  ];
-  const ask = $('.ask'), verdict = $('.verdict');
-  const judge = b => {
-    mark($$('button', ask), b, 'aria-checked');
-    const [name, line] = people[b.value], ok = name === 'Peak';
-    $('span', verdict).textContent = line;
-    $('b', verdict).textContent = ok ? 'Go right in.' : 'Not tonight.';
-    verdict.classList.toggle('ok', ok);
-    verdict.getAnimations({ subtree: true }).forEach(a => { a.cancel(); a.play(); });
-  };
-  people.forEach(([name], i) => {
-    const b = document.createElement('button');
-    Object.assign(b, { type: 'button', value: i, textContent: name });
-    b.setAttribute('role', 'radio');
-    b.addEventListener('click', () => judge(b));
-    ask.append(b);
-  });
-  choose(ask, judge);
-  judge(ask.children[1]);
-
-  // ---- lights off: everything is black but a circle around the cursor
+  // ---- the headlamp: everything is dark but where you look
   const torch = $('.torch'), dark = $('.dark');
-  const switchTo = off => { root.classList.toggle('off', off); torch.setAttribute('aria-pressed', off); torch.textContent = off ? 'Lights on' : 'Lights off'; };
+  const switchTo = off => { root.classList.toggle('off', off); torch.setAttribute('aria-pressed', off); torch.textContent = off ? 'Lamp off' : 'Headlamp'; };
   torch.addEventListener('click', () => switchTo(!root.classList.contains('off')));
   addEventListener('keydown', e => { if (e.key === 'Escape') switchTo(false); });
   addEventListener('pointermove', e => { dark.style.setProperty('--x', e.clientX + 'px'); dark.style.setProperty('--y', e.clientY + 'px'); }, { passive: true });
-  addEventListener('scroll', () => $('.laser').style.setProperty('--p', scrollY / Math.max(1, root.scrollHeight - innerHeight)), { passive: true });
+  // ---- the altimeter: from the summit down to base camp
+  const alt = $('.alt'), feet = $('.alt b'), number = new Intl.NumberFormat('en');
+  let asked = false;
+  const height = () => { asked = false; const p = Math.min(1, Math.max(0, scrollY / Math.max(1, root.scrollHeight - innerHeight))); alt.style.setProperty('--p', p); feet.textContent = p > .985 ? 'Base camp' : number.format(Math.round(8849 - p * 3485)) + ' m'; };
+  addEventListener('scroll', () => { if (!asked) { asked = true; requestAnimationFrame(height); } }, { passive: true });
+  height();
 
   // ---- leave the page alone and it sleeps, like a tab in Peak
   const nap = $('.nap'), title = document.title;
@@ -71,38 +48,6 @@
     if (!document.hidden) { back = setTimeout(() => { document.title = title; }, 2500); stir(); }
   });
 
-  // ---- 47 tabs. Touch one and it wakes up. Leave it and it doesn't stay.
-  const bars = $('.bars'), awake = $('.awake'), kept = new Set([8, 23, 38]);
-  const tabs47 = Array.from({ length: 47 }, (_, i) => { const e = document.createElement('i'); if (kept.has(i)) e.className = 'kept'; bars.append(e); return { e, v: kept.has(i) ? .55 : 0, goal: 0 }; });
-  let busy = false, before = 0;
-  const settle = now => {
-    const dt = Math.min(.05, (now - before) / 1000 || .016); before = now;
-    let up = 0, moving = false;
-    tabs47.forEach((t, i) => {
-      const rest = kept.has(i) ? .55 : 0;
-      t.v = t.goal > t.v ? t.v + (t.goal - t.v) * Math.min(1, dt * 16) : Math.max(rest, t.v - dt * .30);
-      t.goal = 0;
-      if (t.v > .06) up++;
-      if (t.v > rest + .001) moving = true;
-      t.e.style.setProperty('--v', t.v.toFixed(3));
-    });
-    awake.textContent = up;
-    busy = moving;
-    if (moving) requestAnimationFrame(settle);
-  };
-  const touch = e => {
-    const b = bars.getBoundingClientRect(), at = (e.clientX - b.left) / b.width * 47 - .5;
-    tabs47.forEach((t, i) => { t.goal = Math.max(t.goal, Math.exp(-((i - at) ** 2) / 5)); });
-    if (!busy) { busy = true; before = performance.now(); requestAnimationFrame(settle); }
-  };
-  bars.addEventListener('pointermove', touch);
-  bars.addEventListener('pointerdown', touch);
-  tabs47.forEach(t => t.e.style.setProperty('--v', t.v));
-
-  // ---- names get crossed off as you read down the list
-  const cross = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('out'); cross.unobserve(e.target); } }), { rootMargin: '0px 0px -22% 0px' });
-  $$('.who').forEach(w => cross.observe(w));
-
   // ---- themes
   const themes = [
     ['standard', 'Standard', 'Mountains that follow the time of day. It is night here, always.'],
@@ -122,11 +67,12 @@
     frame.contentWindow.location.replace(new URL(`demo/${key}.html`, location.href));
     $('.bar').src = `demo/${key}.svg`;
   };
-  let worn = 'cockpit';
   const wear = b => {
-    worn = b.value;
+    root.dataset.theme = b.value;
     $('.about').textContent = b.title;
+    $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--sky').trim();
     mark($$('button', group), b, 'aria-checked');
+    group.style.setProperty('--mark', getComputedStyle(root).getPropertyValue('--action'));
     load(b.value);
   };
   for (const [key, name, about] of themes) {
@@ -138,10 +84,10 @@
     group.append(b);
   }
   choose(group, wear);
-  wear($('[value=cockpit]', group));
+  wear(group.firstChild);
   const fit = () => view.style.setProperty('--k', view.clientWidth / 1180);
   new ResizeObserver(fit).observe(view);
-  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { near = true; o.disconnect(); load(worn); } }, { rootMargin: '600px' }).observe(view);
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { near = true; o.disconnect(); load(root.dataset.theme); } }, { rootMargin: '600px' }).observe(view);
 
   // ---- YouTube
   const moves = $('.moves'), demos = $$('.demo .win');
@@ -175,7 +121,7 @@
     return i === t.length ? v : NaN;
   };
   const field = $('#sum'), out = $('.sum output');
-  const replies = { chrome: 'Who?', safari: 'Lovely icon.', edge: 'Nobody typed that on purpose.', firefox: 'Respect.', opera: 'Still going?', brave: 'Are you, though?', peak: 'Present.', hi: 'You’re early.', hello: 'You’re early.', help: 'No.', why: 'Why not.', 'am i cool': 'Download it and we’ll talk.', google: 'Ask it yourself.', penguin: 'He doesn’t work here anymore.', razorbill: 'We don’t talk about him.', falcon: 'Let go in the first round.', love: 'Error 404.', '42': 'You’ve read one book.', 'i love you': 'Get in line.' };
+  const replies = { chrome: 'Who?', safari: 'Lovely icon.', edge: 'Nobody typed that on purpose.', firefox: 'Respect.', opera: 'Still going?', brave: 'Are you, though?', peak: 'Present.', hi: 'You’re early.', hello: 'You’re early.', help: 'No.', why: 'Why not.', 'am i cool': 'Download it and we’ll talk.', google: 'Ask it yourself.', penguin: 'He fell.', everest: 'You’re on it.', love: 'Error 404.', '42': 'You’ve read one book.', 'i love you': 'I’m a browser.' };
   const tell = () => {
     const said = field.value.trim().toLowerCase().replace(/[?!.]+$/, ''), v = sum(field.value), ok = Number.isFinite(v), quip = Object.hasOwn(replies, said) && replies[said];
     out.textContent = quip || (ok ? '= ' + Number(v.toPrecision(10)) : said ? 'not a sum yet' : '');
