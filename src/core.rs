@@ -62,6 +62,8 @@ pub struct Settings {
     pub backup_path: String,
     pub backup_time: u64,
     pub backup_asked: u64,
+    /// What to call you. None until Peak has asked, empty if you'd rather not say.
+    pub name: Option<String>,
     /// Number of the theme, and of another one for the night.
     pub theme: u8,
     pub theme_night: Option<u8>,
@@ -96,6 +98,7 @@ impl Default for Settings {
             ladder: true,
             accounts: vec![],
             lists: 1,
+            name: None,
             theme: 0,
             theme_night: None,
             motion: true,
@@ -176,6 +179,12 @@ pub fn save_if_new<T: Serialize>(path: &Path, value: &T, last: &mut u64) {
     if std::mem::replace(last, now) != now {
         save(path, value);
     }
+}
+
+/// A name as it can be shown: one line, and not too long.
+pub fn clean_name(s: &str) -> String {
+    let one: String = s.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+    one.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(30).collect::<String>().trim_end().to_string()
 }
 
 /// A page script without its comments and indentation. Every frame of every page
@@ -1112,7 +1121,12 @@ fn settings_page(s: &Settings, f: &Facts) -> String {
     let keys: String =
         SHORTCUTS.iter().map(|k| format!("<div><code>{}</code> <span>{}</span></div>", k.0, k.1)).collect();
     let body = [
-        "<main><h1>Settings</h1><h2>Theme</h2>".to_string(),
+        "<main><h1>Settings</h1><div class=card>".to_string(),
+        button("Your name", &match s.name.as_deref() {
+            Some(n) if !n.is_empty() => format!("{}. Only used to greet you on a new tab.", escape(n)),
+            _ => "Used to greet you on a new tab. It isn't sent anywhere.".to_string(),
+        }, "Change…", "peak://set/name"),
+        "</div><h2>Theme</h2>".into(),
         crate::start::chooser(s, f.dark),
         "<h2>Websites</h2><div class=card>".into(),
         switch("Dark websites", "Uses a site's own dark theme when it has one, and recolours the rest.", "dark", s.dark),
@@ -1503,6 +1517,14 @@ mod tests {
             std::fs::write(format!("{dir}/slim/{}", f.file_name().to_string_lossy()), s).unwrap();
         }
         println!("scripts {a} to {b}");
+    }
+
+    #[test]
+    fn names() {
+        assert_eq!(clean_name("  Mary \n Ann\t "), "Mary Ann");
+        assert_eq!((clean_name(" \n"), clean_name(&"x".repeat(99)).len()), (String::new(), 30));
+        // Settings from before this existed: Peak still has to ask.
+        assert_eq!(serde_json::from_str::<Settings>("{}").unwrap().name, None);
     }
 
     #[test]

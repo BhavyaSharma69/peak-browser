@@ -98,7 +98,7 @@ struct Page {
 pub fn page(s: &Settings, f: &Facts) -> String {
     let t = theme::now();
     let (action, who) = if s.google { ("https://www.google.com/search", "Google") } else { ("https://duckduckgo.com/", "DuckDuckGo") };
-    let first = escape(f.name.split_whitespace().next().unwrap_or(""));
+    let first = escape(f.name.trim());
     let dark = t.is_dark(f.dark);
     let p = match t {
         Theme::Standard => standard(f, &first, dark),
@@ -205,7 +205,7 @@ fn antique(f: &Facts, first: &str, dark: bool) -> Page {
 }
 
 fn terminal(f: &Facts, first: &str) -> Page {
-    let who = if first.is_empty() { "you".to_string() } else { first.to_lowercase() };
+    let who = if first.is_empty() { "you".to_string() } else { first.to_lowercase().replace(' ', "-") };
     let (mut a, mut art) = (7u32, String::from("<div class=rain aria-hidden=true>"));
     for i in 0..22 {
         let mut text = String::new();

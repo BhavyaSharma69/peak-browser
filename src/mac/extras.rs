@@ -295,6 +295,7 @@ fn commands() -> Vec<(&'static str, &'static str, &'static str, Sel)> {
         ("Passwords", "logins", "", sel!(showPasswords:)),
         ("Downloads", "files", "⌥⌘L", sel!(showDownloads:)),
         ("Back Up Now", "save", "", sel!(backUpNow:)),
+        ("Change Your Name", "greeting hello", "", sel!(askName:)),
         ("Climb, an Offline Game", "play goat", "", sel!(playClimb:)),
         ("Browser Speed Test", "benchmark", "", sel!(speedTest:)),
         ("Clear Browsing Data", "cookies history delete", "", sel!(clearData:)),
@@ -389,7 +390,30 @@ impl Delegate {
         }
     }
 
+    /// On the first start, and whenever you want to change it.
+    pub(super) fn ask_name(&self) {
+        let now = self.st(|s| s.settings.name.clone());
+        let first = now.is_none();
+        // The name of this Mac's account is a good guess, but only a guess.
+        let guess = now.unwrap_or_else(|| NSFullUserName().to_string().split_whitespace().next().unwrap_or("").to_string());
+        let field = NSTextField::textFieldWithString(&ns(&guess), self.mtm());
+        field.setFrame(rect(0.0, 0.0, 280.0, 24.0));
+        field.setPlaceholderString(Some(&ns("Your name")));
+        let (title, buttons) = if first { ("Welcome to Peak. What should it call you?", ["Save", "Skip"]) } else { ("What should Peak call you?", ["Save", "Cancel"]) };
+        let text = "Peak greets you with it on a new tab. It isn't sent anywhere. Leave it empty for no name.";
+        let saved = self.dialog(title, text, &buttons, Some(&field)) == 0;
+        if saved || first {
+            let name = if saved { core::clean_name(&field.stringValue().to_string()) } else { String::new() };
+            self.change(|s| s.name = Some(name));
+            self.st(|s| s.extra.redraw_pages = true);
+        }
+    }
+
     pub(super) fn extra_tick(&self, n: u64) {
+        if n == 2 && self.st(|s| s.settings.name.is_none()) {
+            // Not from inside the timer, which would stop it while the question is up.
+            unsafe { self.performSelector_withObject_afterDelay(sel!(askName:), None, 0.0) };
+        }
         if n % 5 == 2 {
             self.watch_memory(n);
         }

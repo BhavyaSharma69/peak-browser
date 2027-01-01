@@ -930,7 +930,7 @@ define_class!(
                 self.serve_icon(task, &url, site);
                 return;
             }
-            let (dark, hour, name) = (self.is_dark(), hour(), NSFullUserName().to_string());
+            let (dark, hour, name) = (self.is_dark(), hour(), self.st(|s| s.settings.name.clone()).unwrap_or_default());
             let (articles, hits, logins) = self.page_facts(&text, &query);
             let (battery, local, jokes) = (extras::battery_now(), local_time(), self.jokes());
             let html = self
@@ -1448,6 +1448,10 @@ define_class!(
         #[unsafe(method(thumbTick:))]
         fn thumbTick(&self, _s: Option<&AnyObject>) {
             self.thumb_tick();
+        }
+        #[unsafe(method(askName:))]
+        fn askName(&self, _s: Option<&AnyObject>) {
+            self.ask_name();
         }
         #[unsafe(method(playClimb:))]
         fn playClimb(&self, _s: Option<&AnyObject>) {
@@ -3830,6 +3834,10 @@ impl Delegate {
                 return;
             }
             "jokes" => self.edit_jokes(),
+            "name" => {
+                self.ask_name();
+                return;
+            }
             "video" => menu!(self, toggleLightVideo:),
             "stack" => menu!(self, toggleStack:),
             "one" => menu!(self, toggleOneSound:),
@@ -4221,6 +4229,7 @@ impl Delegate {
         }
 
         let m = menu("Tools");
+        add(&m, "Change Your Name…", sel!(askName:), "", C, 0);
         add(&m, "Climb, an Offline Game", sel!(playClimb:), "", C, 0);
         add(&m, "Browser Speed Test", sel!(speedTest:), "", C, 0);
         line(&m);

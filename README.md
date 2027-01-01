@@ -25,6 +25,10 @@ The script tells you if Apple's command line tools or Rust are missing.
 
 A tab stays awake while it plays sound, holds text you typed, or you choose **Tabs > Keep This Tab Awake**.
 
+## New in 5.6
+
+- **Peak asks what to call you** the first time it starts, and greets you with that name on a new tab. You can skip it, or change it later in Settings. Before, it used the name of the Mac's account without asking.
+
 ## New in 5.5
 
 - **A quarter smaller**, 1.4 MB instead of 1.8.
