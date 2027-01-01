@@ -27,5 +27,15 @@ for n in ('razorbill','swipe'):
     h=h.replace(f'<!--{n}-->',rd(parts+n+'.html'))
 js+=rd(P+'page.js')
 css+=rd(P+'page.css')
+# Every file is asked for by what is in it, so a browser never mixes an old picture with a new page.
+import hashlib
+def stamp(x):
+    def one(m):
+        f=OUT+m[1]
+        return f'{m[1]}?{hashlib.sha1(open(f,"rb").read()).hexdigest()[:8]}' if os.path.exists(f) else m[0]
+    return re.sub(r'(?<![\w/])(img/[\w.-]+\.(?:webp|png|woff2))(?![\w?])',one,x)
+js=js.replace("rb-${gold ? 'goldfish' : 'fish'}.webp","${gold ? 'img/rb-goldfish.webp' : 'img/rb-fish.webp'}").replace('src="img/${gold','src="${gold')
+h,css,js=stamp(h),stamp(css),stamp(js)
+for f,x in (('site.css',css),('site.js',js)): h=h.replace(f'"{f}"',f'"{f}?{hashlib.sha1(x.encode()).hexdigest()[:8]}"')
 open(OUT+'index.html','w').write(h); open(OUT+'site.css','w').write(css); open(OUT+'site.js','w').write(js)
 print({f:os.path.getsize(OUT+f) for f in ('index.html','site.css','site.js')}, 'left:',re.findall(r'<!--[\w:-]+-->',h))

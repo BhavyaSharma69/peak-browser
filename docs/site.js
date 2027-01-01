@@ -12,7 +12,7 @@
     const gold = tab in keep;
     e.className = 'fish' + (gold ? ' gold' : '');
     e.dataset.tab = tab;
-    e.innerHTML = `<img src="img/rb-${gold ? 'goldfish' : 'fish'}.webp" alt="" draggable="false" style="animation-delay:${-(i * .73) % 4}s">`;
+    e.innerHTML = `<img src="${gold ? 'img/rb-goldfish.webp?2208a888' : 'img/rb-fish.webp?9777ed90'}" alt="" draggable="false" style="animation-delay:${-(i * .73) % 4}s">`;
     sea.insertBefore(e, bird);
     return { e, gold, n: keep[tab], x: 50 + Math.cos(a) * r * 44, y: 51 + Math.sin(a) * r * 40, size: .78 + (i * .618 % 1) * .5, lag: (i * .382) % 1 };
   });
