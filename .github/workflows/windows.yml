@@ -38,7 +38,7 @@ jobs:
           "exit code $($p.ExitCode)" | Add-Content log.txt
           foreach ($n in 'second','third','fourth') {
             $env:PEAK_DRIVE = "$pwd\..\wintest\$n.txt"; $env:PEAK_LOG = "$pwd\log-$n.txt"
-            if ($n -eq 'second') { $env:PEAK_SCALE = '1.5' } else { Remove-Item Env:PEAK_SCALE }
+            if ($n -eq 'second') { $env:PEAK_SCALE = '1.5' } else { Remove-Item Env:PEAK_SCALE -ErrorAction SilentlyContinue }
             $p = Start-Process ..\target\release\peak.exe -PassThru
             if (-not $p.WaitForExit(260000)) { "timed out" | Add-Content "log-$n.txt"; $p.Kill() }
             "exit code $($p.ExitCode)" | Add-Content "log-$n.txt"
