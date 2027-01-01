@@ -22,7 +22,7 @@ def drawn(x):
     x=re.sub(r'<u class=c(\d)></u>',lambda m:f'<u>{art(m[1])}</u>',x)
     return re.sub(r'<div class="(vid [^"]*?)c(\d)([^"]*)">',lambda m:f'<div class="{m[1]}c{m[2]}{m[3]}">{art(m[2])}',x)
 h=h.replace('<!--yt-->',rd(P+'thumbs.html')+''.join(drawn(demo(n)) for n,_,_ in pick)).replace('<!--moves-->',''.join(f'<button type="button" role="radio" value="{i}"><b>{a}</b><span>{b}</span></button>' for i,(_,a,b) in enumerate(pick)))
-for n in ('razorbill','swipe'):
+for n in ('gold','swipe'):
     css+=rd(parts+n+'.css'); js+=rd(parts+n+'.js')+'\n'
     h=h.replace(f'<!--{n}-->',rd(parts+n+'.html'))
 js+=rd(P+'page.js')
@@ -34,7 +34,6 @@ def stamp(x):
         f=OUT+m[1]
         return f'{m[1]}?{hashlib.sha1(open(f,"rb").read()).hexdigest()[:8]}' if os.path.exists(f) else m[0]
     return re.sub(r'(?<![\w/])(img/[\w.-]+\.(?:webp|png|woff2))(?![\w?])',one,x)
-js=js.replace("rb-${gold ? 'goldfish' : 'fish'}.webp","${gold ? 'img/rb-goldfish.webp' : 'img/rb-fish.webp'}").replace('src="img/${gold','src="${gold')
 h,css,js=stamp(h),stamp(css),stamp(js)
 for f,x in (('site.css',css),('site.js',js)): h=h.replace(f'"{f}"',f'"{f}?{hashlib.sha1(x.encode()).hexdigest()[:8]}"')
 open(OUT+'index.html','w').write(h); open(OUT+'site.css','w').write(css); open(OUT+'site.js','w').write(js)

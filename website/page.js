@@ -14,67 +14,37 @@
   });
   const mark = (buttons, on, attr) => buttons.forEach(b => { b.setAttribute(attr, b === on); b.tabIndex = b === on ? 0 : -1; });
 
-  // ---- the dive
-  const dive = $('.dive'), { swim } = window.razorbill, steps = $$('.step'), bird = $('.bird'), sea = $('.sea'), name = $('.tab-name');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const span = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
-  let due = false;
-  const draw = () => {
-    due = false;
-    if (calm.matches) return;
-    const far = dive.offsetHeight - innerHeight, p = span(scrollY, 0, far), up = span(p, .05, .2);
-    bird.style.transform = `translateY(${(-up * up * 46).toFixed(2)}vh)`;
-    bird.style.opacity = 1 - span(p, .08, .18);
-    bird.style.visibility = p > .18 ? 'hidden' : '';
-    const awake = swim(span(p, .14, 1));
-    sea.style.visibility = p > .12 ? '' : 'hidden';
-    $$('.count').forEach(c => { c.textContent = awake; });
-    const at = p < .1 ? 0 : p < .4 ? 1 : p < .8 ? 2 : 3;
-    steps.forEach((s, i) => s.classList.toggle('now', i === at));
+  // ---- the door
+  const people = [
+    ['The one it came with', 'You still have the plastic on your remote.'],
+    ['The one everyone has', 'You clap when the plane lands.'],
+    ['The one with an AI sidebar', 'It wrote your mum’s birthday message. She knows.'],
+    ['The private one', 'You’ve told everyone about it. Very private.'],
+    ['No idea, I have 47 tabs open', 'That isn’t research. That’s hoarding.'],
+    ['Peak', 'Sorry, didn’t see you there.'],
+  ];
+  const ask = $('.ask'), verdict = $('.verdict');
+  const judge = b => {
+    mark($$('button', ask), b, 'aria-checked');
+    const [name, line] = people[b.value], ok = name === 'Peak';
+    $('span', verdict).textContent = line;
+    $('b', verdict).textContent = ok ? 'Go right in.' : 'Not tonight.';
+    verdict.classList.toggle('ok', ok);
+    verdict.getAnimations({ subtree: true }).forEach(a => { a.cancel(); a.play(); });
   };
-  const ask = () => { if (!due) { due = true; requestAnimationFrame(draw); } };
-  const still = () => {
-    root.classList.toggle('still', calm.matches);
-    if (calm.matches) { swim(.5); bird.style.cssText = sea.style.cssText = ''; $$('.count').forEach((c, i) => { c.textContent = i ? 3 : 47; }); } else ask();
-  };
-  calm.addEventListener('change', still);
-  addEventListener('scroll', ask, { passive: true });
-  addEventListener('resize', ask);
-  still();
-  new IntersectionObserver(es => dive.classList.toggle('on', es[0].isIntersecting)).observe(dive);
-  // Every fish is somebody's tab.
-  const tell47 = e => {
-    const f = e.target.closest?.('.fish');
-    name.classList.toggle('show', !!f);
-    if (!f) return;
-    name.textContent = f.dataset.tab;
-    name.style.transform = `translate(${Math.min(Math.max(8, e.clientX + 14), innerWidth - name.offsetWidth - 8)}px,${Math.max(8, e.clientY - 44)}px)`;
-  };
-  dive.addEventListener('pointermove', tell47);
-  dive.addEventListener('pointerdown', tell47);
-  dive.addEventListener('pointerleave', () => name.classList.remove('show'));
-  addEventListener('scroll', () => name.classList.remove('show'), { passive: true });
+  people.forEach(([name], i) => {
+    const b = document.createElement('button');
+    Object.assign(b, { type: 'button', value: i, textContent: name });
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => judge(b));
+    ask.append(b);
+  });
+  choose(ask, judge);
+  judge(ask.children[1]);
 
-  // ---- the bird has opinions
-  const lines = ['47 tabs. I only need three.', 'I am not a penguin.', 'I can see your cursor.', 'You left a tab open in March. I remember it.', 'Close the recipe. We both know it’s noodles.', 'The last person who said “penguin” has no tabs now.', 'I can hear your fan from here.', 'Go on. Poke me again.'];
-  const says = $('.says');
-  let next = 0, shut, hush;
-  const speak = () => {
-    clearTimeout(shut); clearTimeout(hush);
-    says.textContent = lines[next++ % lines.length];
-    says.classList.add('on');
-    bird.classList.add('open');
-    shut = setTimeout(() => bird.classList.remove('open'), 900);
-    hush = setTimeout(() => says.classList.remove('on'), 5200);
-  };
-  $('.poke').addEventListener('click', speak);
-  setTimeout(() => { if (!next && scrollY < 80) speak(); }, 3600);
-  // The eye follows you.
-  const pupil = $('.pupil');
-  addEventListener('pointermove', e => {
-    const b = bird.getBoundingClientRect(), dx = e.clientX - b.left - b.width * .472, dy = e.clientY - b.top - b.height * .33, far = Math.hypot(dx, dy) || 1, k = Math.min(1, far / 200);
-    pupil.style.transform = `translate(${(dx / far * k * b.width * .013).toFixed(1)}px,${(dy / far * k * b.width * .007).toFixed(1)}px)`;
-  }, { passive: true });
+  // ---- names get crossed off as you read down the list
+  const cross = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('out'); cross.unobserve(e.target); } }), { rootMargin: '0px 0px -22% 0px' });
+  $$('.who').forEach(w => cross.observe(w));
 
   // ---- themes
   const themes = [
@@ -95,7 +65,7 @@
     frame.contentWindow.location.replace(new URL(`demo/${key}.html`, location.href));
     $('.bar').src = `demo/${key}.svg`;
   };
-  let worn = 'standard';
+  let worn = 'cockpit';
   const wear = b => {
     worn = b.value;
     $('.about').textContent = b.title;
@@ -111,7 +81,7 @@
     group.append(b);
   }
   choose(group, wear);
-  wear(group.firstChild);
+  wear($('[value=cockpit]', group));
   const fit = () => view.style.setProperty('--k', view.clientWidth / 1180);
   new ResizeObserver(fit).observe(view);
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { near = true; o.disconnect(); load(worn); } }, { rootMargin: '600px' }).observe(view);
@@ -159,7 +129,7 @@
   tabs.forEach(b => b.addEventListener('click', () => os(b)));
   choose($('.os'), os);
   os(tabs[win ? 1 : 0]);
-  const first = $('.dive .btn.' + (win ? 'win' : 'mac')), other = $('.dive .btn.' + (win ? 'mac' : 'win'));
+  const first = $('.hero .btn.' + (win ? 'win' : 'mac')), other = $('.hero .btn.' + (win ? 'mac' : 'win'));
   first.after(other);
   other.classList.add('other');
 })();

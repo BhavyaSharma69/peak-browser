@@ -1,0 +1,2 @@
+.gold{position:absolute;z-index:-1;left:0;right:0;top:28px;height:max(56vw,100%);background:#000 url(img/gold.webp) top center/100% auto no-repeat;overflow:hidden}
+.gold canvas{display:block;width:100%;height:56vw;opacity:0}.gold.live canvas{opacity:1}.gold.live{background-image:none}
