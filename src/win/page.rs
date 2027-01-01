@@ -503,7 +503,8 @@ impl App {
                     let bytes = self.icon_path(site).and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
                     return match core::picture_type(&bytes) {
                         Some(kind) => answer(&bytes, 200, w!("OK"), kind),
-                        None => answer(b"", 404, w!("Not Found"), "text/plain"),
+                        // A plain tile, where a missing picture would look broken.
+                        None => answer(br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#8794a8"/><circle cx="8" cy="8" r="3" fill="#fff"/></svg>"##, 200, w!("OK"), "image/svg+xml"),
                     };
                 }
                 let query = url.split_once("?q=").map_or(String::new(), |(_, q)| core::decode(q.split('&').next().unwrap_or("")));
