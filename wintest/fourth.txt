@@ -24,55 +24,50 @@ state
 swipe -30
 wait 4000
 state
-move 600 500
-open http://localhost:8123/yt.html
-wait 1500
-open https://www.youtube.com/results?search_query=blender+open+movie
-wait 8000
-middle 350 330
+open https://www.youtube.com/
+wait 7000
+js (()=>{[['0','aqz-KE-bpKQ'],['1','YE7VzlLtp-4'],['2','eRsGyueVLvQ']].forEach(([i,v])=>{const a=document.createElement('a');a.href='https://www.youtube.com/watch?v='+v;a.textContent='V';a.style.cssText='position:fixed;z-index:99999;left:100px;width:200px;height:40px;background:red;top:'+(100+i*60)+'px';document.body.append(a)})})()
+middle 200 204
 wait 1200
-middle 350 600
+middle 200 264
 wait 1200
 state
-shot 72-yt
-move 600 400
+move 600 420
 swipe 30
-wait 7000
+wait 6000
+state
+swipe 30
+wait 6000
 state
 shot 73-video
-swipe 30
-wait 7000
-state
 swipe -30
-wait 1500
+wait 1800
 state
 swipe 30
-wait 2000
+wait 2500
+state
 keydown
 swipe -30
 wait 900
 keyup
-wait 1500
+wait 1800
 state
-go https://github.com/rust-lang/rust/issues
-wait 7000
-js [...document.querySelectorAll('main a[href*="/issues/"]')].filter(a=>/\/(issues|pull)\/\d+$/.test(a.pathname)).length
 go https://search.brave.com/search?q=penguin
 wait 7000
-js [...document.querySelectorAll('a')].filter(a=>/wikipedia|originalpenguin/.test(a.href)).slice(0,3).map(a=>a.className+' < '+a.parentElement.className+' < '+(a.closest('[class*=snippet]')?.outerHTML.slice(0,160)))
-js document.querySelectorAll('#results .snippet').length
-go https://www.bing.com/search?q=penguin
-wait 6000
-js scrollTo(0,0)
-state
-go https://www.google.com/search?q=wikipedia+emperor+penguin
-wait 6000
+js [...document.querySelectorAll('.snippet[data-type=web]')].map(b=>b.querySelector('a[href^=http]:not(.deep-link)')?.href)
+open https://www.google.com/search?q=wikipedia+emperor+penguin
+wait 7000
 js document.querySelector('#rso h3').scrollIntoView({block:'center'})
 js (()=>{const r=document.querySelector('#rso h3').getBoundingClientRect();return [r.x,r.y+84]})()
-click 300 430
+click 120 302
 wait 6000
 state
+move 600 420
 swipe 30
 wait 6000
+state
+shot 74-google
+swipe -30
+wait 2000
 state
 quit
