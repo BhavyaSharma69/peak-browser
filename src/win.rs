@@ -126,6 +126,8 @@ struct Tab {
     sounds: bool,
     playing: bool,
     cleaned: String,
+    /// The list it was opened from, for swiping on to the next item.
+    trail: Option<core::Trail>,
 }
 
 impl Tab {
@@ -189,6 +191,8 @@ struct State {
     shown: Option<Theme>,
     before: Theme,
     covered: Option<u64>,
+    /// The last click on an item of a list.
+    clicked: Option<core::Clicked>,
     cover_part: f64,
 }
 
@@ -540,7 +544,8 @@ impl App {
         self.st(|s| {
             let id = s.next_id;
             s.next_id += 1;
-            s.tabs.push(Tab { id, url: url.into(), private, speed: 1.0, used: Some(Instant::now()), ..Default::default() });
+            let trail = core::trail_for_new(&s.clicked, url);
+            s.tabs.push(Tab { id, trail, url: url.into(), private, speed: 1.0, used: Some(Instant::now()), ..Default::default() });
             id
         })
     }

@@ -257,7 +257,7 @@ impl App {
         true
     }
 
-    fn back(&self, back: bool) {
+    pub(super) fn back(&self, back: bool) {
         if let Some(w) = self.active_web() {
             unsafe {
                 let _ = if back { w.view.GoBack() } else { w.view.GoForward() };
@@ -447,7 +447,7 @@ impl App {
         let (key, value) = path.trim_end_matches('/').split_once('-').unwrap_or((path.trim_end_matches('/'), ""));
         let n: u64 = value.parse().unwrap_or(0);
         // Some settings live in the scripts of every page.
-        let in_pages = ["video", "sponsors", "memory", "cookies", "ads"].contains(&key);
+        let in_pages = ["video", "sponsors", "memory", "cookies", "ads", "swipes"].contains(&key);
         match key {
             "name" => {
                 if query.is_empty() {
@@ -472,6 +472,7 @@ impl App {
             "night" => self.change(|s| s.theme_night = (n < 99).then_some(n as u8)),
             "motion" => self.change(|s| s.motion = !s.motion),
             "splash" => self.change(|s| s.splash = !s.splash),
+            "swipes" => self.change(|s| s.swipes = !s.swipes),
             "lite" => self.change(|s| s.lite = !s.lite),
             "video" => self.change(|s| s.light_video = !s.light_video),
             "sponsors" => self.change(|s| s.sponsors = !s.sponsors),

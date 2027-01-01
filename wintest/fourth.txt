@@ -1,0 +1,92 @@
+size 1240 760
+front
+wait 6000
+open https://news.ycombinator.com/
+wait 5000
+click 250 136
+wait 6000
+state
+move 600 500
+swipe 30
+wait 6000
+state
+shot 70-next
+swipe 30
+wait 6000
+state
+swipe -30
+wait 2500
+state
+shot 71-list
+swipe 30
+wait 5000
+state
+swipe -30
+wait 4000
+state
+open http://localhost:8123/
+wait 2000
+middle 50 332
+wait 1500
+open https://www.youtube.com/
+wait 7000
+middle 420 300
+wait 500
+state
+open https://docs.python.org/3/tutorial/index.html
+wait 4000
+swipe 14
+wait 400
+state
+swipe 30
+wait 5000
+state
+go https://www.google.com/search?q=penguin
+wait 7000
+js [document.querySelectorAll('#rso h3, #search h3').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8a
+go https://duckduckgo.com/?q=penguin
+wait 7000
+js [document.querySelectorAll('article[data-testid=result] a[data-testid=result-title-a]').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8b
+go https://www.bing.com/search?q=penguin
+wait 7000
+js [document.querySelectorAll('#b_results > li.b_algo h2 a').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8c
+go https://search.brave.com/search?q=penguin
+wait 7000
+js [document.querySelectorAll('#results .snippet[data-type=web] a').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8d
+go https://arxiv.org/list/physics.flu-dyn/new
+wait 7000
+js [document.querySelectorAll('dl#articles > dt a[title=Abstract]').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8e
+go https://arxiv.org/search/?searchtype=all&query=penguin
+wait 7000
+js [document.querySelectorAll('li.arxiv-result .list-title a').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8f
+go https://stackoverflow.com/questions
+wait 7000
+js [document.querySelectorAll('.s-post-summary a').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8g
+go https://github.com/rust-lang/rust/issues
+wait 7000
+js [document.querySelectorAll('a[data-testid=issue-pr-title-link]').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8h
+go https://www.amazon.in/s?k=penguin
+wait 7000
+js [document.querySelectorAll('[data-component-type=s-search-result] a[href*="/dp/"]').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8i
+go https://www.flipkart.com/search?q=penguin
+wait 7000
+js [document.querySelectorAll('div[data-id] a[href*="/p/"]').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8j
+go https://scholar.google.com/scholar?q=penguin
+wait 7000
+js [document.querySelectorAll('.gs_rt a').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8k
+go https://old.reddit.com/r/physics
+wait 7000
+js [document.querySelectorAll('.thing.link a.title').length,document.title,document.querySelector("#pnnext,a.sb_pagN,a.s-pagination-next,a.pagination-next,[rel~=next]")?.href]
+shot 8l
+quit

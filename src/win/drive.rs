@@ -107,6 +107,16 @@ impl App {
                     mouse(up);
                 }
             }
+            "swipe" => {
+                let by: i32 = rest.parse().unwrap_or(30);
+                std::thread::spawn(move || {
+                    for _ in 0..16 {
+                        let mi = MOUSEINPUT { dwFlags: MOUSEEVENTF_HWHEEL, mouseData: by as u32, ..Default::default() };
+                        unsafe { SendInput(&[INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi } }], size_of::<INPUT>() as i32) };
+                        std::thread::sleep(std::time::Duration::from_millis(12));
+                    }
+                });
+            }
             "down" => mouse(MOUSEEVENTF_LEFTDOWN),
             "up" => mouse(MOUSEEVENTF_LEFTUP),
             "key" => key(rest),
