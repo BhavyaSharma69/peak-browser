@@ -1,0 +1,148 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta http-equiv=Content-Security-Policy content="default-src 'none'; style-src 'unsafe-inline'; img-src peak:; "><title>How Peak works</title><style>:root{--bg:#f3f6f9;--card:#fff;--fg:#17222d;--dim:#5c6b7a;--line:#dbe3ea;--accent:#2468a8;--on:#fff;--soft:#e6edf3}
+.dark{color-scheme:dark;--bg:#141b23;--card:#1b242e;--fg:#e6ecf2;--dim:#8796a6;--line:#2a3541;--accent:#86bdf0;--on:#0f1a26;--soft:#232e3a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,system-ui,Inter,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:720px;margin:0 auto;padding:56px 24px 72px}
+h1{font-size:28px;font-weight:650;letter-spacing:-.015em;margin:0 0 24px}
+h2{font-size:15px;font-weight:650;margin:36px 0 10px}
+p a{color:var(--accent)}.empty{color:var(--dim);overflow-wrap:anywhere}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;list-style:none;margin:0;padding:6px}
+.list a{display:flex;gap:12px;align-items:center;padding:9px 12px;border-radius:9px}.list a:hover{background:var(--soft)}
+.list b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list span{color:var(--dim);font-size:12.5px;white-space:nowrap}
+.list time{margin-left:auto;padding-left:12px;color:var(--dim);font-size:12.5px;white-space:nowrap}
+.ico{flex:none;width:20px;height:20px;border-radius:5px;position:relative;overflow:hidden;color:#fff!important;font:700 11px/20px -apple-system,Inter,sans-serif!important;text-align:center}
+.ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--card)}
+
+/* settings */
+.row{display:flex;gap:20px;align-items:center;justify-content:space-between;padding:12px 14px}
+.row+.row{border-top:1px solid var(--line)}.row div{min-width:0}.row b{display:block;font-weight:550}.row small{display:block;color:var(--dim);font-size:12.5px;line-height:1.4}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.sw{flex:none;width:42px;height:25px;border-radius:13px;background:var(--line);position:relative}
+.dark .sw{background:#3a4755}.sw::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sw.on,.dark .sw.on{background:var(--accent)}.sw.on::after{left:20px}
+.pick{flex:none;display:flex;background:var(--soft);border-radius:9px;padding:3px}.pick a{padding:4px 11px;border-radius:7px;color:var(--dim);font-size:13px;white-space:nowrap}
+.pick a.on{background:var(--card);color:var(--fg);font-weight:550;box-shadow:0 1px 2px rgba(0,0,0,.14)}.dark .pick a.on{background:#3a4755}
+.btn{flex:none;padding:6px 14px;border-radius:9px;background:var(--soft);font-weight:550;font-size:13px}.btn:hover{background:var(--line)}
+code{font:12.5px Menlo,monospace;background:var(--soft);border-radius:5px;padding:2px 6px}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 20px;padding:14px}.keys span{color:var(--dim)}
+
+.grow{flex:1}.row .btn+.btn{margin-left:-12px}.row q{line-height:1.5}.row p{margin:6px 0 0;color:var(--dim);white-space:pre-wrap}h2 a:hover,b a:hover{color:var(--accent)}
+.seek{margin:0 0 18px}.seek input{width:100%;height:42px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:inherit}
+.hits div{min-width:0}.hits small{display:block;color:var(--dim);font-size:12.5px;white-space:normal}.hits a{align-items:flex-start}
+.article main{font:19px/1.65 Charter,Georgia,serif;max-width:700px}.article h1{font-size:34px;line-height:1.2;margin-bottom:6px}.article h2{font-size:24px}.article pre{overflow:auto;background:var(--soft);padding:14px;border-radius:8px;font:14px/1.5 Menlo,monospace}.article blockquote{margin:1.2em 0;padding-left:18px;border-left:3px solid var(--line)}.article table{border-collapse:collapse;display:block;overflow:auto}.article td,.article th{border:1px solid var(--line);padding:6px 10px}.article main a{color:var(--accent)}
+
+/* new tab */
+.start{min-height:100vh;color:var(--ink);background:var(--sky);overflow-x:hidden}
+.start svg.land{position:fixed;inset:0;width:100%;height:100%}
+.start main{position:relative;max-width:688px;padding:15vh 24px 120px}
+.start h1{font-size:clamp(30px,4.4vw,44px);font-weight:600;letter-spacing:-.025em;margin:0 0 22px}
+.start form{position:relative}.start form svg{position:absolute;left:18px;top:17px;width:20px;height:20px;stroke:#5c6b7a;fill:none;stroke-width:1.5;stroke-linecap:round}
+.start input{width:100%;height:54px;border:0;border-radius:16px;padding:0 20px 0 50px;font:inherit;font-size:17px;background:#fff;color:#17222d;box-shadow:0 10px 30px rgba(8,18,30,.22)}
+.start input::placeholder{color:#5c6b7a}.start input:focus{outline:3px solid rgba(255,255,255,.55);outline-offset:0}
+.start.dark input{background:#16202b;color:#e6ecf2}.start.dark input::placeholder{color:#93a2b2}.start.dark form svg{stroke:#93a2b2}.start.dark input:focus{outline-color:rgba(134,189,240,.5)}
+.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:26px -8px 0}
+.tiles a{padding:10px 4px;border-radius:14px;text-align:center;font-size:12.5px;min-width:0}.tiles a:hover{background:var(--glass)}
+.tiles .ico{display:block;width:46px;height:46px;margin:0 auto 8px;border-radius:13px;font-size:20px!important;line-height:46px!important;box-shadow:0 3px 10px rgba(8,18,30,.22)}
+.tiles .ico img{padding:9px;background:#fff}.tiles em{display:block;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint{margin:26px 0 0;font-size:13.5px;opacity:.85}.hint code{background:var(--glass)}
+.foot{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;padding:14px 20px;color:#fff;font-size:13px}
+.foot a{padding:6px 12px;border-radius:9px}.foot a:hover{background:rgba(255,255,255,.16)}.foot span{margin-right:auto;opacity:.85}
+@media(max-width:620px){.tiles{grid-template-columns:repeat(4,1fr)}.foot span{display:none}}
+@media(max-height:560px){.start main{padding-top:8vh}}
+body[class]{--bg:#eff3f7;--card:#f8fafc;--fg:#17222d;--dim:#5c6b7a;--line:#dfe2e5;--accent:#2468a8;--on:#ffffff;--soft:#e2e4e7;--strip:#d9e2ea;--pill:#e9eff4;--r:1;--font:-apple-system,system-ui,Inter,sans-serif}
+body{min-height:100vh}body,.start input,.seek input{font-family:var(--font)}
+.list,.card,.seek input,.row,.btn,.pick,.sw{transition:background-color .15s}
+.list,.card{border-radius:calc(14px*var(--r))}.list a{border-radius:calc(9px*var(--r))}.btn,.pick{border-radius:calc(9px*var(--r))}.pick a{border-radius:calc(7px*var(--r))}.seek input{border-radius:calc(12px*var(--r))}
+.sw::after{transition:left .18s}
+.btn{transition:transform .12s,background-color .15s}.btn:active{transform:scale(.95)}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0 0 16px}
+.th{display:block;padding:9px;border:2px solid transparent;border-radius:calc(14px*var(--r));transition:transform .18s,background-color .15s}.th:hover{background:var(--soft);transform:translateY(-3px)}
+.th.on{border-color:var(--accent);background:var(--card)}.th b{display:block;margin-top:9px;font-weight:600}.th small{display:block;color:var(--dim);font-size:12.5px;line-height:1.35}
+.pv{display:block;padding:7px 0 0;border-radius:calc(9px*var(--r));overflow:hidden;box-shadow:0 0 0 1px var(--line)}.pv span{display:block}.pv span:first-child{width:38%;height:11px;margin-left:9px}
+.pv span+span{position:relative;height:66px;padding:27px 11px 0;font-size:19px;line-height:1.3}.pv u{position:absolute;left:10px;right:10px;top:8px;height:11px}.pv s{position:absolute;right:11px;bottom:13px;width:32px;height:13px}
+.pick.many{flex-wrap:wrap;justify-content:flex-end;max-width:440px}
+.start main>*{animation:rise .6s cubic-bezier(.2,.8,.3,1) backwards}.start main>:nth-child(2){animation-delay:.07s}.start main>:nth-child(3){animation-delay:.14s}.start main>:nth-child(4){animation-delay:.21s}.start main>:nth-child(5){animation-delay:.28s}
+.tiles a{transition:transform .18s,background-color .15s}.tiles a:hover{transform:translateY(-4px)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes draw{from{stroke-dashoffset:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.draw{stroke-dasharray:1;animation:draw 1.5s ease-in-out backwards}
+@media(max-width:620px){.themes{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
+/* every start page but the mountains */
+.start:not(.theme-standard){--ink:var(--fg);--sky:var(--bg);--glass:var(--soft)}
+.start:not(.theme-standard) .foot{color:var(--dim)}.start:not(.theme-standard) .foot a:hover{background:var(--soft);color:var(--fg)}
+.start:not(.theme-standard) input{background:var(--card);color:var(--fg);box-shadow:none;border:1px solid var(--line);border-radius:calc(16px*var(--r))}
+.start:not(.theme-standard) input::placeholder{color:var(--dim)}.start:not(.theme-standard) form svg{stroke:var(--dim)}
+.start:not(.theme-standard) input:focus{outline:2px solid var(--accent)}
+.start:not(.theme-standard) .tiles .ico{box-shadow:none;border-radius:calc(13px*var(--r))}.start:not(.theme-standard) .tiles a{border-radius:calc(14px*var(--r))}
+
+.theme-antique .tiles,.theme-chill .tiles,.theme-cockpit .tiles{display:flex;justify-content:center;flex-wrap:wrap;margin-left:0;margin-right:0}.theme-antique .tiles a,.theme-chill .tiles a,.theme-cockpit .tiles a{width:82px}
+
+
+.land .rg{animation:lift 1s cubic-bezier(.15,.75,.3,1) backwards}.land .rg1{animation-delay:.08s}.land .rg2{animation-delay:.16s}.land .rg3{animation-delay:.24s}.land .sunup{animation:lift 1.8s cubic-bezier(.15,.7,.3,1) backwards}
+@keyframes lift{from{transform:translateY(160px)}}
+.cloud{position:fixed;left:0;opacity:.34;animation:drift 70s linear 2 both}
+@keyframes drift{from{transform:translateX(-280px)}to{transform:translateX(104vw)}}
+.twinkle{position:fixed;width:4px;height:4px;border-radius:50%;background:#fff;animation:twinkle 3.2s ease-in-out 20 alternate}
+@keyframes twinkle{from{opacity:.15;transform:scale(.6)}}
+.falling{position:fixed;left:66%;top:8%;width:130px;height:2px;opacity:0;background:linear-gradient(90deg,#fff,transparent);transform:rotate(-24deg);animation:fall 9s ease-in 2s 6}
+@keyframes fall{0%{opacity:0;transform:rotate(-24deg)}2%{opacity:1}9%,100%{opacity:0;transform:rotate(-24deg) translateX(-460px)}}
+
+</style><body class="tour  theme-standard"><style>.tour main{max-width:880px;min-height:calc(100vh - 20px);box-sizing:border-box;padding-top:34px;padding-bottom:34px;display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;gap:22px 0}
+.tour .skip{grid-column:1/-1;justify-self:end;color:var(--dim)}
+.tour section{grid-column:1/-1;display:none;grid-template-columns:1fr 1fr;gap:20px 46px;align-items:center;width:100%}
+.tour h1{margin:0 0 12px;font-size:31px;line-height:1.16;text-wrap:balance}.tour p{margin:0 0 12px;font-size:16px;line-height:1.5}.tour p.also{color:var(--dim);font-size:14px}
+.tour .go{display:flex;gap:10px;margin-top:22px}.tour .go>*{cursor:pointer;font-size:15px;padding:9px 18px}.tour .go .main{background:var(--accent);color:var(--on)}
+.tour input{appearance:none;-webkit-appearance:none;width:10px;height:10px;margin:0;border-radius:50%;background:var(--line);cursor:pointer;grid-row:3}.tour input:checked{background:var(--accent)}.tour input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:760px){.tour section{grid-template-columns:1fr}.tour h1{font-size:26px}}
+/* the small browser window */
+.win{position:relative;width:100%;max-width:400px;aspect-ratio:40/36;justify-self:center;font-size:12px;user-select:none;-webkit-user-select:none}
+.win *{box-sizing:border-box}.win>*,.tb,.scr,.win .tb>*,.scr>*{position:absolute}
+.box{inset:0 0 24% 0;border-radius:calc(11px*var(--r));background:var(--strip);box-shadow:0 0 0 1px var(--line),0 14px 34px #0002;overflow:hidden}
+.scr{left:0;right:0;top:36px;bottom:0;background:var(--card);overflow:hidden}.scr>*{inset:0;background:var(--card)}
+.tb{left:8px;top:6px;right:8px;height:30px}.tb>span{height:30px;width:31%;padding:7px 9px;border-radius:calc(8px*var(--r)) calc(8px*var(--r)) 0 0;white-space:nowrap;color:var(--dim)}.tb>span:nth-child(2){left:33%}.tb>span:nth-child(3){left:66%}
+.tb .on{background:var(--card);color:var(--fg)}.tb i,.step i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px;background:var(--dim)}.tb .yt i,.step.yt i{background:#e5484d}
+.tb em{position:absolute;right:7px;top:7px;min-width:17px;height:17px;border-radius:9px;background:var(--accent);color:var(--on);font:600 11px/17px system-ui;text-align:center}
+.tb .moon{position:absolute;left:14px;top:13px;width:11px;height:11px;border-radius:50%;box-shadow:inset 3.5px -2px 0 1px var(--accent)}
+.wave{position:absolute;right:9px;top:10px;display:flex;gap:2px;height:11px;align-items:flex-end}.wave u{width:2.5px;height:100%;background:var(--accent);animation:wave .7s ease-in-out infinite alternate}.wave u:nth-child(2){animation-delay:-.3s;height:60%}.wave u:nth-child(3){animation-delay:-.5s;height:80%}
+.step{left:16px;width:45%;height:30px;padding:7px 10px;border-radius:calc(8px*var(--r));background:var(--card);color:var(--fg);box-shadow:0 0 0 1px var(--line),0 6px 16px #0003;white-space:nowrap;overflow:hidden}
+.ln{padding:22px 24px}.ln u{display:block;height:8px;border-radius:4px;background:var(--line);margin-bottom:12px}.ln u:first-child{height:15px;width:55%}.ln u:nth-child(3){width:86%}.ln u:nth-child(5){width:70%}.ln u.a{background:var(--accent);width:46%}
+.home{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:20px 18px;align-content:start}.home u{display:block;aspect-ratio:16/10;border-radius:calc(6px*var(--r));background:var(--c)}
+.vid{display:grid;place-items:center;background:var(--c)!important}.vid::before{content:"";width:0;height:0;border:19px solid transparent;border-left:31px solid #fff;border-right:0;opacity:.92}.vid::after{content:"";position:absolute;left:16px;bottom:16px;height:4px;width:45%;border-radius:2px;background:#fff;animation:play 8s linear infinite}.vid.wait::after{width:0;animation:none}
+.c1{--c:#3d7ab8}.c2{--c:#b5643c}.c3{--c:#4b8b63}.c4{--c:#7d5ba6}.c5{--c:#a8893a}.c6{--c:#8d4560}
+.tag{left:50%!important;top:16px!important;right:auto!important;bottom:auto!important;inset:auto;transform:translateX(-50%);padding:5px 12px;border-radius:14px;background:#111c!important;color:#fff;white-space:nowrap}
+.cur{width:19px;height:25px;left:0;top:0;z-index:5}.cur path{fill:var(--fg);stroke:var(--card);stroke-width:1.5}
+/* the trackpad and the keys */
+.pad{left:50%;bottom:0;width:41%;height:22%;margin-left:-20.5%;border-radius:calc(11px*var(--r));background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.pad b{position:absolute;top:34%;left:50%;width:22px;height:22px;margin-left:-25px;border-radius:50%;background:var(--accent);box-shadow:28px 5px 0 var(--accent)}.pad svg{position:absolute;inset:auto 0 6px;margin:auto;width:60px;height:10px;stroke:var(--dim);fill:none;stroke-width:1.5}
+.key{bottom:3%;height:40px;min-width:46px;padding:0 13px;border-radius:calc(8px*var(--r));background:var(--card);box-shadow:0 0 0 1px var(--line),0 3px 0 var(--line);font:600 15px/40px system-ui;text-align:center}.key.l{left:6%}.key.r{right:3%;min-width:25%}.key.m{left:50%;transform:translateX(-50%)}
+/* how they move: 8 s each, over and over */
+.win [class*=m-]{animation:8s cubic-bezier(.4,0,.2,1) infinite}
+.win .m-sleep{animation-name:sleep}@keyframes sleep{0%,24%{opacity:1}32%,66%{opacity:.5}70%,100%{opacity:1}}
+.win .m-moon{animation-name:moon}@keyframes moon{0%,24%{opacity:0;transform:scale(0)}32%,66%{opacity:1;transform:none}70%,100%{opacity:0;transform:scale(0)}}
+.win .m-five{animation-name:five;opacity:0}@keyframes five{0%,6%{opacity:0}12%,26%{opacity:1}32%,100%{opacity:0}}
+.win .m-after{animation-name:after;opacity:0}@keyframes after{0%,67%{opacity:0}70%,96%{opacity:1}100%{opacity:0}}
+.win .m-before{animation-name:before}@keyframes before{0%,67%{opacity:1}70%,96%{opacity:0}100%{opacity:1}}
+.win .m-late{animation-name:late}@keyframes late{0%,37%{opacity:0;transform:translateY(-9px)}44%,94%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.win .m-two{animation-name:two}@keyframes two{0%,61%{opacity:0}63%,94%{opacity:1}100%{opacity:0}}
+.win .m-to-tab2{transform:translate(170px,22px);animation-name:totab2}@keyframes totab2{0%,40%{transform:translate(300px,200px)}62%{transform:translate(170px,22px)}66%{transform:translate(170px,22px) scale(.8)}70%,94%{transform:translate(170px,22px)}100%{transform:translate(300px,200px)}}
+.win .m-to-link{transform:translate(104px,148px);animation-name:tolink}@keyframes tolink{0%,8%{transform:translate(290px,210px)}28%{transform:translate(104px,148px)}32%{transform:translate(104px,148px) scale(.8)}36%,48%{transform:translate(104px,148px)}64%,90%{transform:translate(86px,20px)}100%{transform:translate(290px,210px)}}
+.win .m-to-vids{transform:translate(74px,88px);animation-name:tovids}@keyframes tovids{0%,8%{transform:translate(290px,230px)}30%{transform:translate(74px,88px)}34%{transform:translate(74px,88px) scale(.8)}38%,44%{transform:translate(74px,88px)}56%{transform:translate(196px,88px)}60%{transform:translate(196px,88px) scale(.8)}64%,92%{transform:translate(196px,88px)}100%{transform:translate(290px,230px)}}
+.win .m-to-yt{transform:translate(190px,22px);animation-name:toyt}@keyframes toyt{0%,6%{transform:translate(290px,210px)}24%{transform:translate(190px,22px)}28%{transform:translate(190px,22px) scale(.8)}32%,62%{transform:translate(190px,22px)}66%{transform:translate(190px,22px) scale(.8)}70%,92%{transform:translate(190px,22px)}100%{transform:translate(290px,210px)}}
+.win .m-click1{animation-name:click1}@keyframes click1{0%,28%{opacity:0}30%,98%{opacity:1}100%{opacity:0}}
+.win .m-click2{animation-name:after;opacity:0}
+.win .m-hold{animation-name:hold}@keyframes hold{0%,20%{transform:none;color:inherit}24%,66%{transform:translateY(3px);color:var(--accent)}72%,100%{transform:none;color:inherit}}
+.win .m-right{transform:translateX(38px);animation-name:right}@keyframes right{0%,20%{transform:translateX(-38px);opacity:0}27%{transform:translateX(-38px);opacity:1}48%{transform:translateX(38px);opacity:1}56%,100%{transform:translateX(38px);opacity:0}}
+.win .m-left{transform:translateX(-38px);animation-name:left}@keyframes left{0%,12%{transform:translateX(38px);opacity:0}18%{transform:translateX(38px);opacity:1}36%{transform:translateX(-38px);opacity:1}44%,100%{transform:translateX(-38px);opacity:0}}
+.win .m-out{transform:translateX(62%);animation-name:out}@keyframes out{0%,27%{transform:none;opacity:1}50%,94%{transform:translateX(101%);opacity:1}97%{transform:translateX(101%);opacity:0}98%{transform:none;opacity:0}100%{opacity:1}}
+.win .m-in{transform:translateX(38%);animation-name:in}@keyframes in{0%,18%{transform:translateX(101%);opacity:1}38%,95%{transform:none;opacity:1}99%,100%{transform:none;opacity:0}}
+.win .m-space{animation-name:space}@keyframes space{0%,62%{transform:none;color:inherit}66%{transform:translateY(3px);color:var(--accent)}72%,100%{transform:none;color:inherit}}
+.win .m-gone{transform:translateX(50%) scale(.8);animation-name:gone}@keyframes gone{0%,27%{transform:none;opacity:1}50%,92%{transform:translateX(70%) scale(.3);opacity:0}93%{transform:none;opacity:0}100%{opacity:1}}
+.win .m-less{animation-name:less}@keyframes less{0%,46%{opacity:0}48%,94%{opacity:1}100%{opacity:0}}
+.win .m-to-x{transform:translate(236px,22px);animation-name:tox}@keyframes tox{0%,10%{transform:translate(310px,210px)}36%{transform:translate(236px,22px)}42%{transform:translate(236px,22px) scale(.8)}46%,92%{transform:translate(236px,22px)}100%{transform:translate(310px,210px)}}
+.win .m-drop{animation-name:drop}@keyframes drop{0%,44%{opacity:1;transform:none}52%,92%{opacity:0;transform:translateX(26px)}100%{opacity:1;transform:none}}
+@keyframes wave{from{transform:scaleY(.35)}}@keyframes play{from{width:8%}to{width:82%}}.wave u{transform-origin:bottom}
+.tour main{grid-template-columns:1fr repeat(8,24px) 1fr}#s1:checked~.p1{display:grid}#s1{grid-column:2}#s2:checked~.p2{display:grid}#s2{grid-column:3}#s3:checked~.p3{display:grid}#s3{grid-column:4}#s4:checked~.p4{display:grid}#s4{grid-column:5}#s5:checked~.p5{display:grid}#s5{grid-column:6}#s6:checked~.p6{display:grid}#s6{grid-column:7}#s7:checked~.p7{display:grid}#s7{grid-column:8}#s8:checked~.p8{display:grid}#s8{grid-column:9}</style><main><input type=radio name=s id=s1 aria-label="Step 1 of 8: Tabs take naps" checked><input type=radio name=s id=s2 aria-label="Step 2 of 8: Links wait under their tab"><input type=radio name=s id=s3 aria-label="Step 3 of 8: Line up your videos"><input type=radio name=s id=s4 aria-label="Step 4 of 8: Lost the video? Click the YouTube tab"><input type=radio name=s id=s5 aria-label="Step 5 of 8: Swipe back to the home page"><input type=radio name=s id=s6 aria-label="Step 6 of 8: Swipe forward to peek at the next one"><input type=radio name=s id=s7 aria-label="Step 7 of 8: Hold ⌘ and swipe back to close"><input type=radio name=s id=s8 aria-label="Step 8 of 8: Swipe through search results"><a class=skip href="peak://start">Skip the tour</a><section class=p1><div><h1>Tabs take naps</h1><p>Leave a tab alone for 5 minutes and it falls asleep, which gives its memory back. A small moon marks it. Click it and it loads again.</p><p class=also>Tabs that play sound or hold something you typed stay awake.</p><div class=go><label class="btn main" for=s2>Next</label></div></div><div class=win aria-hidden=true><div class=box><div class=tb><span class="on m-before"><i></i>Notes</span><span class=m-sleep><i></i>News<span class="moon m-moon"></span></span><span><i></i>Maps</span><span class=m-after style="left:0"><i></i>Notes</span><span class="on m-after" style="left:33%"><i></i>News</span></div><div class=scr><div class=ln><u></u><u></u><u></u><u></u><u></u></div><div class="home m-after"><u class=c6></u><u class=c3></u><u class=c1></u></div><div class="tag m-five">5 minutes later</div></div></div><div class="cur m-to-tab2"><svg viewBox="0 0 19 25"><path d="M2 2v17l4.4-4 3 7 3.4-1.5-3-6.7H16z"/></svg></div></div></section><section class=p2><div><h1>Links wait under their tab</h1><p>A link to another website opens under the tab you clicked it in, so the bar doesn't fill up. The number counts what is under there.</p><p class=also>Point at the tab to see the list. Click one to go to it.</p><div class=go><label class=btn for=s1>Back</label><label class="btn main" for=s3>Next</label></div></div><div class=win aria-hidden=true><div class=box><div class=tb><span class=on><i></i>Forum<em class=m-late>1</em></span><span><i></i>Notes</span></div><div class=scr><div class=ln><u></u><u></u><u></u><u class=a></u><u></u></div></div></div><div class="step m-two" style="top:40px"><i></i>The article</div><div class="cur m-to-link"><svg viewBox="0 0 19 25"><path d="M2 2v17l4.4-4 3 7 3.4-1.5-3-6.7H16z"/></svg></div></div></section><section class=p3><div><h1>Line up your videos</h1><p>On YouTube, ⌘-click a video to add it to the queue. It waits under the YouTube tab without loading, and plays when the one before it ends.</p><p class=also>A normal click plays it right away, without the comments and suggestions.</p><div class=go><label class=btn for=s2>Back</label><label class="btn main" for=s4>Next</label></div></div><div class=win aria-hidden=true><div class=box><div class=tb><span class="yt on"><i></i>YouTube<em class=m-late>1</em><em class=m-two>2</em></span><span><i></i>Notes</span></div><div class=scr><div class=home><u class=c1></u><u class=c2></u><u class=c3></u><u class=c4></u><u class=c5></u><u class=c6></u></div><div class="tag m-late" style="top:auto!important;bottom:14px!important">Up next</div></div></div><div class="key m m-hold">⌘</div><div class="cur m-to-vids"><svg viewBox="0 0 19 25"><path d="M2 2v17l4.4-4 3 7 3.4-1.5-3-6.7H16z"/></svg></div></div></section><section class=p4><div><h1>Lost the video? Click the YouTube tab</h1><p>From anywhere, it takes you to the video that is playing. Click it again for the YouTube home page.</p><p class=also>The video doesn't stop for either of them.</p><div class=go><label class=btn for=s3>Back</label><label class="btn main" for=s5>Next</label></div></div><div class=win aria-hidden=true><div class=box><div class=tb><span class=on><i></i>Notes</span><span class=yt><i></i>YouTube<span class=wave><u></u><u></u><u></u></span></span><span class=m-click1 style="left:0;background:var(--strip)"><i></i>Notes</span><span class="yt on m-click1" style="left:33%"><i></i>YouTube<span class=wave><u></u><u></u><u></u></span></span></div><div class=scr><div class=ln><u></u><u></u><u></u><u></u><u></u></div><div class="vid c1 m-click1"></div><div class="home m-click2"><u class=c1></u><u class=c2></u><u class=c3></u><u class=c4></u><u class=c5></u><u class=c6></u></div></div></div><div class="cur m-to-yt"><svg viewBox="0 0 19 25"><path d="M2 2v17l4.4-4 3 7 3.4-1.5-3-6.7H16z"/></svg></div></div></section><section class=p5><div><h1>Swipe back to the home page</h1><p>On a video, slide two fingers to the right on the trackpad. The home page comes back and the video keeps playing.</p><p class=also>Swipe the other way to return to the video.</p><div class=go><label class=btn for=s4>Back</label><label class="btn main" for=s6>Next</label></div></div><div class=win aria-hidden=true><div class=box><div class=tb><span class="yt on"><i></i>YouTube<span class=wave><u></u><u></u><u></u></span></span><span><i></i>Notes</span></div><div class=scr><div class=home><u class=c1></u><u class=c2></u><u class=c3></u><u class=c4></u><u class=c5></u><u class=c6></u></div><div class="vid c1 m-out"></div></div></div><div class=pad><svg viewBox="0 0 60 10"><path d="M4 5h52M50 1l6 4-6 4"/></svg><b class=m-right></b></div></div></section><section class=p6><div><h1>Swipe forward to peek at the next one</h1><p>Slide two fingers to the left. You see a picture of the next video while this one plays on. Press space to play it instead.</p><p class=also>Keep swiping to go through all of them, round and round. Your Gmail accounts swipe the same way.</p><div class=go><label class=btn for=s5>Back</label><label class="btn main" for=s7>Next</label></div></div><div class=win aria-hidden=true><div class=box><div class=tb><span class="yt on"><i></i>YouTube<span class=wave><u></u><u></u><u></u></span></span><span><i></i>Notes</span></div><div class=scr><div class="vid c1"></div><div class="vid wait c2 m-in"><div class="tag m-before" style="position:absolute">Space to play</div></div><div class="vid c2 m-after"></div></div></div><div class=pad><svg viewBox="0 0 60 10"><path d="M56 5H4M10 1 4 5l6 4"/></svg><b class=m-left></b></div><div class="key r m-space">space</div></div></section><section class=p7><div><h1>Hold ⌘ and swipe back to close</h1><p>The same slide to the right with ⌘ held down closes the video you're on and takes you to the home page.</p><p class=also>The × on the YouTube tab closes one video at a time, watched ones first. ⌘-click the × to close them all.</p><div class=go><label class=btn for=s6>Back</label><label class="btn main" for=s8>Next</label></div></div><div class=win aria-hidden=true><div class=box><div class=tb><span class="yt on"><i></i>YouTube<em>3</em><em class=m-less>2</em></span><span><i></i>Notes</span></div><div class=scr><div class=home><u class=c1></u><u class=c2></u><u class=c3></u><u class=c4></u><u class=c5></u><u class=c6></u></div><div class="vid c1 m-gone"></div></div></div><div class="key l m-hold">⌘</div><div class=pad><svg viewBox="0 0 60 10"><path d="M4 5h52M50 1l6 4-6 4"/></svg><b class=m-right></b></div></div></section><section class=p8><div><h1>Swipe through search results</h1><p>Open a result, then slide two fingers to the left for the next one. Slide to the right to get back to the list.</p><p class=also>Works with Google, Reddit, Amazon, Hacker News, arXiv and more. On a list or a long article, it goes to the next page.</p><div class=go><label class=btn for=s7>Back</label><a class="btn main" href="peak://start">Start browsing</a></div></div><div class=win aria-hidden=true><div class=box><div class=tb><span class=on><i></i>Search<em>1</em></span><span><i></i>Notes</span></div><div class=scr><div class=ln><u></u><u></u><u></u><u></u><u></u></div><div class="ln m-in"><u class=a style="height:15px"></u><u></u><u></u><u></u><u></u></div><div class="tag m-late" style="top:auto!important;bottom:14px!important">Result 2 of 10</div></div></div><div class=pad><svg viewBox="0 0 60 10"><path d="M56 5H4M10 1 4 5l6 4"/></svg><b class=m-left></b></div></div></section></main></body></html>

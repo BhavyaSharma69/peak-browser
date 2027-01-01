@@ -1,0 +1,41 @@
+/* Penguin: a slate body that stays lighter than the ground in every theme */
+:root{--pg-deep:color-mix(in srgb,var(--ground) 55%,var(--on-action));--pg-body:color-mix(in srgb,var(--line) 86%,var(--snow-shade));--pg-dark:color-mix(in srgb,var(--pg-body) 62%,var(--ground));
+--pg-snow:var(--snow);--pg-shade:var(--snow-shade);--pg-act:var(--action);--pg-actl:color-mix(in srgb,var(--pg-act) 45%,var(--glow));--pg-actd:color-mix(in srgb,var(--pg-act) 68%,var(--ground));
+--pg-gold:color-mix(in srgb,var(--glow) 85%,var(--action));--pg-roped:color-mix(in srgb,var(--rope) 72%,var(--ground))}
+/* Where a theme's beak and belly are too alike, pull them apart with its other colours */
+[data-theme=cool]{--pg-snow:var(--ink);--pg-shade:var(--dim);--pg-act:var(--snow-shade);--pg-gold:var(--action)}
+[data-theme=basic]{--pg-act:var(--rope);--pg-actl:var(--snow-shade);--pg-gold:var(--snow-shade);--pg-body:color-mix(in srgb,var(--line) 90%,var(--ink))}
+[data-theme=blueprint]{--pg-act:color-mix(in srgb,var(--action) 35%,var(--line));--pg-actl:var(--action);--pg-gold:var(--action);--pg-body:color-mix(in srgb,var(--line) 68%,var(--ground))}
+[data-theme=brainfuck]{--pg-snow:var(--ink);--pg-shade:var(--snow);--pg-act:color-mix(in srgb,var(--action) 72%,var(--ground));--pg-actl:var(--action);--pg-gold:var(--action)}
+[data-theme=chill]{--pg-act:color-mix(in srgb,var(--action) 45%,var(--rope))}
+[data-theme=blackboard]{--pg-act:color-mix(in srgb,var(--action) 65%,var(--rope))}
+.pg-sprite{position:absolute}
+.pg-body{fill:var(--pg-body)}.pg-dark{fill:var(--pg-dark)}.pg-rim{fill:var(--snow-shade)}.pg-shade{fill:var(--pg-lit,var(--pg-shade))}.pg-lit{--pg-lit:var(--glow)}.pg-snow{fill:var(--pg-snow)}
+.pg-act{fill:var(--pg-act)}.pg-actl{fill:var(--pg-actl)}.pg-actd{fill:var(--pg-actd)}.pg-gold{fill:var(--pg-gold)}.pg-glow{fill:var(--glow)}
+.pg-ink{fill:var(--pg-deep)}.pg-rope{fill:var(--rope)}.pg-roped,.pg-web{fill:var(--pg-roped)}.pg-ropel{fill:color-mix(in srgb,var(--rope) 70%,var(--snow))}
+.pg-steel{fill:color-mix(in srgb,var(--snow-shade) 62%,var(--ground))}.pg-lamp{fill:var(--pg-lamp,var(--glow))}.pg-off{--pg-lamp:color-mix(in srgb,var(--snow-shade) 62%,var(--ground))}
+.pg-shadow{fill:var(--pg-deep);opacity:.3}
+.pg-strap,.pg-line-ink,.pg-biner,.pg-rp,.pg-rpl,.pg-web2,.pg-back,.pg-specs{fill:none;stroke-linecap:round}
+.pg-strap{stroke:var(--pg-deep);stroke-width:3.5}.pg-line-ink{stroke:var(--pg-deep);stroke-width:4}
+.pg-biner{stroke:var(--snow-shade);stroke-width:3.5}.pg-rp{stroke:var(--pg-roped);stroke-width:6}.pg-rpl{stroke:var(--rope);stroke-width:3.5}
+.pg-web2{stroke:var(--rope);stroke-width:5.5}.pg-back{stroke:var(--pg-roped);stroke-width:4}.pg-specs{stroke:var(--pg-deep);stroke-width:3.5}
+.pg-mugh{fill:none;stroke:var(--snow-shade);stroke-width:5}
+
+/* Small idle life: a blink, and breathing while asleep. --pg-play pauses it off screen. */
+.pg-blink,.pg-breathe,.pg-bubble{animation:pg-blink 5.2s infinite;animation-play-state:var(--pg-play,running);transform-box:fill-box;transform-origin:center}
+.pg-breathe{animation:pg-breathe 2.1s var(--ease-in-out) infinite alternate;transform-box:view-box;transform-origin:50% 23%}
+.pg-bubble{animation:pg-bubble 2.1s var(--ease-in-out) infinite alternate;transform-origin:50% 0}
+@keyframes pg-blink{0%,95%,100%{transform:none}97.5%{transform:scaleY(.08)}}
+@keyframes pg-breathe{to{transform:scale(1.012,1.03)}}
+@keyframes pg-bubble{from{transform:scale(.55)}}
+
+/* The rope layer: only the free strip right of the text (76px, or the margin of a 1120px column) */
+.pg-line{position:fixed;inset:0 0 auto auto;height:100vh;width:76px;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s var(--ease-out)}
+.pg-on{opacity:1}
+.pg-climber{position:absolute;inset:0 0 auto;margin:auto;width:min(180px,100% - 8px);transform-origin:50% 0;will-change:transform}
+.pg-climber svg{display:block;position:relative;width:100%;height:auto}
+.pg-climber::before{content:"";position:absolute;left:48.5%;bottom:calc(100% - 1px);width:3%;height:110vh;background:var(--rope);transform:translateY(var(--pg-tie,0px))}
+@media(min-width:1240px){.pg-line{width:calc((100% - 1120px)/2)}}
+@media(min-width:1380px){.pg-climber::before{box-sizing:border-box;border:solid var(--pg-roped);border-width:0 1px}}
+@media(max-width:699px){.pg-line{display:none}}
+@media(prefers-reduced-motion:reduce){.pg-blink,.pg-breathe,.pg-bubble{animation:none}.pg-line{transition:none}}

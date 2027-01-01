@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-theme="standard">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peak, a web browser that isn't hungry</title>
+<meta name="description" content="Peak is a free web browser in 1.4 MB, for Mac and Windows. Tabs you forgot about fall asleep, YouTube is only the video, and nothing flashes white at 2 am.">
+<meta name="theme-color" content="#0b1b33">
+<meta property="og:title" content="Your laptop isn't old. Your browser is hungry.">
+<meta property="og:description" content="Peak is a 1.4 MB browser with nine themes and a penguin. Free, for Mac and Windows.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bhavyasharma69.github.io/peak-browser/">
+<meta property="og:image" content="https://bhavyasharma69.github.io/peak-browser/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="img/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<noscript><style>.np,.pick,.window,.os,.sw-controls,.sw-pad,.sw-how,.demo .win~.win,.pg-line,.sum{display:none!important}</style></noscript>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!--penguin-->
+<header class="top">
+  <a class="mark" href="#top"><img src="img/icon.png" alt="" width="32" height="32">Peak</a>
+  <nav aria-label="Main"><a href="#themes">Themes</a><a href="#camp">Install</a><a href="https://github.com/BhavyaSharma69/peak-browser">Source code</a></nav>
+</header>
+
+<main id="main">
+<section class="hero" id="top" data-penguin="none">
+  <!--scene:summit-->
+  <div class="wrap">
+    <h1>Your laptop<br>isn't old.<br>Your browser<br>is hungry.</h1>
+    <p>Peak is a whole web browser in 1.4 MB. That's smaller than the photo of your lunch.</p>
+    <div class="get">
+      <a class="btn mac" href="Peak.zip" download>Download for Mac</a>
+      <a class="btn win" href="Peak-Windows.zip" download>Download for Windows</a>
+    </div>
+    <p class="fine">Free. Intel Macs with macOS 12 or later. Windows 10 or 11, in beta. No account, no newsletter, no feelings survey.</p>
+  </div>
+</section>
+
+<section class="wrap naps" id="naps" data-penguin="sleep">
+  <div class="say">
+    <h2>It lets your 47 tabs sleep</h2>
+    <p>Ignore a tab for 5 minutes and it gives its memory back. Click it and it wakes up, and it won't ask where you've been.</p>
+  </div>
+  <!--naps-->
+  <p class="after">When your computer runs low on memory, idle tabs go to sleep right away. Ads are blocked before they download, so they never get to eat at all.</p>
+</section>
+
+<!--scene:ridge-a-->
+<section class="band swipe" data-penguin="slide">
+  <div class="wrap">
+    <div class="say">
+      <h2>Swipe like you mean it</h2>
+      <p>You open a search result. It's useless. So you go back, find your place and click the next one, like it's 2004. In Peak you swipe.</p>
+    </div>
+    <!--swipe-->
+    <p class="after">It knows Google, Bing, DuckDuckGo, Brave, Google Scholar, Reddit, Hacker News, Amazon, Flipkart, arXiv, Stack Overflow and GitHub. Maps and wide tables keep their own sideways scrolling.</p>
+  </div>
+</section>
+
+<section class="band tube" data-penguin="watch">
+  <div class="wrap">
+    <div class="tx">
+      <h2>YouTube, minus the YouTube</h2>
+      <p>Open a video and you get the video. No comments explaining physics incorrectly, no wall of things to watch until 3 am. One button brings it all back, if you miss it.</p>
+    </div>
+    <div class="demo"><!--yt--></div>
+    <div class="moves" role="radiogroup" aria-label="Ways to move around YouTube"><!--moves--></div>
+  </div>
+</section>
+
+<!--scene:ridge-b-->
+<section class="band themes" id="themes" data-penguin="abseil">
+  <div class="wrap">
+    <div class="say">
+      <h2>Nine themes. They repaint the whole mountain.</h2>
+      <p>Pick one. This page dresses up too.</p>
+    </div>
+    <div class="pick" role="radiogroup" aria-label="Theme"></div>
+    <div class="window" aria-hidden="true"><i></i><i></i><i></i><div class="fit"><img class="bar" src="demo/standard.svg" alt="" width="1180" height="84" loading="lazy"><iframe class="shown" src="about:blank" title="Peak's new tab page" tabindex="-1" inert></iframe></div></div>
+    <p class="after"><b class="about"></b> These are Peak's own new tab pages. The memory and battery numbers are samples.</p>
+  </div>
+</section>
+
+<!--scene:cave-top-->
+<section class="band flash" data-penguin="shades">
+  <div class="wrap">
+    <div class="say">
+      <h2>No more flashbangs</h2>
+      <p>You know the white screen that lights up the whole room at 2 am? Gone. New sites wait behind a small drawing until they're decent. There are 17 drawings for about 60 sites, and a little climber for the rest of the internet.</p>
+    </div>
+    <picture><source media="(max-width:699px) and (prefers-reduced-motion: reduce)" srcset="img/loading-phone-still.webp" width="630" height="1284"><source media="(max-width:699px)" srcset="img/loading-phone.webp" width="630" height="1284"><source media="(prefers-reduced-motion: reduce)" srcset="img/loading-still.webp"><img src="img/loading.webp" width="1260" height="642" loading="lazy" alt="Eighteen small drawings, such as a film strip for YouTube, letters dropping into an envelope for Gmail, and a climber on a mountain for every other site"></picture>
+  </div>
+</section>
+
+<!--scene:cave-bottom-->
+<section class="wrap exam" data-penguin="book">
+  <div class="say">
+    <h2>For people with an exam tomorrow</h2>
+    <p>The address bar does sums. It knows the constants too. It won't tell your professor.</p>
+  </div>
+  <form class="sum"><label for="sum">Try a sum</label><div><input id="sum" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" value="2*pi*sqrt(0.5/9.8)"><output for="sum"></output></div></form>
+  <dl>
+    <div><dt>Citations</dt><dd>Copies the page as BibTeX or APA. It's 11:58 pm and the deadline is midnight. We get it.</dd></div>
+    <div><dt>Highlights and notes</dt><dd>They're still there when you come back, which is more than we can say for your motivation.</dd></div>
+    <div><dt>Offline reading</dt><dd>Keep an article's text for when the hostel Wi-Fi has a personal crisis.</dd></div>
+    <div><dt>Brainfuck</dt><dd>The address bar also runs programs in the world's least helpful language. Nobody asked for this.</dd></div>
+  </dl>
+</section>
+
+<!--scene:ridge-c-->
+<section class="band serious" data-penguin="abseil">
+  <div class="wrap">
+    <h2>Okay, serious face</h2>
+    <dl>
+      <div class="big"><dt>Don't use it for banking or important accounts</dt><dd>On a Mac, Peak is only as secure as the WebKit in your macOS, and macOS 12 no longer gets fixes for it. On Windows the engine updates itself, but Peak around it is new and nobody has audited it. Keep another browser for anything involving money or your main email.</dd></div>
+      <div><dt>It's young</dt><dd>The Mac version has been used on one 2017 MacBook Air. The Windows version has been tested by a robot on a rented PC, and by zero humans. Be the first human. Expect bugs, and some new websites won't work on an old Mac.</dd></div>
+      <div><dt>Windows is still catching up</dt><dd>It doesn't have these Mac features yet: video previews while you swipe, the command bar, split view, link previews, the mini player, the Google account list, and the encrypted password and backup files.</dd></div>
+      <div><dt>Your computer will be suspicious</dt><dd>Peak isn't signed, because certificates cost money and this is free. So you'll see a warning. The code is public, and you can read it or build it yourself.</dd></div>
+      <div><dt>YouTube ads</dt><dd>Peak removes them. That is against YouTube's terms, and you can turn it off.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="camp" id="camp" data-penguin="none">
+  <div class="wrap">
+    <div class="say">
+      <h2>Base camp.<br>Get yours here.</h2>
+      <div class="os" role="tablist" aria-label="Your computer"><button role="tab" id="t-mac" aria-controls="p-mac">Mac</button><button role="tab" id="t-win" aria-controls="p-win">Windows</button></div>
+    </div>
+    <div role="tabpanel" id="p-mac" aria-labelledby="t-mac">
+      <ol>
+        <li>Open <code>Peak.zip</code> and drag Peak into your Applications folder.</li>
+        <li>On macOS 12 to 14, right-click Peak, choose <b>Open</b>, then <b>Open</b> again. You only do this once.</li>
+        <li>On macOS 15 or later, double-click Peak first. Then go to System Settings, Privacy &amp; Security, and click <b>Open Anyway</b>.</li>
+      </ol>
+      <div class="get"><a class="btn" href="Peak.zip" download>Download for Mac</a></div>
+      <p class="fine">Breaking up? Delete the app and the folder <code>~/Library/Application Support/Peak</code>.</p>
+    </div>
+    <div role="tabpanel" id="p-win" aria-labelledby="t-win">
+      <ol>
+        <li>Right-click <code>Peak-Windows.zip</code>, choose <b>Extract All</b>, and put <code>Peak.exe</code> anywhere you like. There is no installer. That's the whole app.</li>
+        <li>Open it. Windows will say it protected your PC, from us. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+        <li>If Peak asks for WebView2, let it open Microsoft's page and install it from there. Windows 11 already has it.</li>
+      </ol>
+      <div class="get"><a class="btn" href="Peak-Windows.zip" download>Download for Windows</a></div>
+      <p class="fine">This one is a beta. Breaking up? Delete <code>Peak.exe</code> and the folder <code>%LOCALAPPDATA%\Peak</code>.</p>
+    </div>
+  </div>
+  <!--scene:camp-->
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Peak has no account, no sync and no analytics. This page doesn't either. We have no idea you're here. Hi.</p>
+    <p class="links"><a href="https://github.com/BhavyaSharma69/peak-browser">Source code</a><a href="https://github.com/BhavyaSharma69/peak-browser/issues">Report a bug</a><a href="https://github.com/BhavyaSharma69/peak-browser/blob/main/LICENSE">MIT licence</a><a href="https://github.com/BhavyaSharma69/peak-browser/blob/main/THIRD-PARTY-NOTICES.md">Libraries used</a></p>
+    <p class="fine">Mac and macOS are trademarks of Apple Inc. Windows is a trademark of Microsoft. YouTube and Gmail are trademarks of Google LLC. Peak isn't connected to any of them.</p>
+  </div>
+</footer>
+<script src="site.js"></script>
+</html>

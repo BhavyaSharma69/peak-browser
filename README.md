@@ -201,7 +201,7 @@ If a site looks broken, click the shield to allow ads there, then check that the
 
 ## Code
 
-- `docs`: the website. `PEAK_SITE=docs cargo test site` draws its pages again from the app's own code.
+- `docs`: the website as it is served. Its parts are in `website/`, and `python3 website/build.py` puts them together. `PEAK_SITE=docs cargo test site` draws the new tab pages in it again from the app's own code.
 - `src/core.rs`: addresses, storage, block rules, sleep rules, built-in pages. Test with `cargo test`.
 - `src/look.rs`: the design of the tab bar, toolbar and stacks. Run `PEAK_PREVIEW=/tmp cargo test` to save pictures of it.
 - `src/theme.rs`: the themes and how things move. `src/start.rs`: the new tab pages.
