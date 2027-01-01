@@ -277,9 +277,9 @@ impl App {
             }
             let ink = Rgba(if on && close { 0xffffff } else { c.text }, if look.focused || on { 1.0 } else { 0.55 });
             let path = match i {
-                0 => "M 3 8.5 H 13",
-                1 if big => "M 3 5.5 H 10.5 V 13 H 3 Z M 5.5 5 V 3 H 13 V 10.5 H 11",
-                1 => "M 3 3 H 13 V 13 H 3 Z",
+                0 => "M 3 8.5 L 13 8.5",
+                1 if big => "M 3 5.5 L 10.5 5.5 L 10.5 13 L 3 13 Z M 5.5 5 L 5.5 3 L 13 3 L 13 10.5 L 11 10.5",
+                1 => "M 3 3 L 13 3 L 13 13 L 3 13 Z",
                 _ => "M 3 3 L 13 13 M 13 3 L 3 13",
             };
             scene.shapes.push(Shape::Icon { at: look::bx(cx - 8.0, cy - 8.0, 16.0, 16.0), path, solid: false, color: ink });

@@ -44,6 +44,20 @@ pub(super) fn from_json(s: &str) -> Option<String> {
     serde_json::from_str::<String>(s).ok()
 }
 
+/// The colour behind a page that has none of its own.
+fn page_color(control: &ICoreWebView2Controller, c: u32) {
+    if let Ok(c2) = control.cast::<ICoreWebView2Controller2>() {
+        unsafe {
+            let _ = c2.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR { A: 255, R: (c >> 16) as u8, G: (c >> 8) as u8, B: c as u8 });
+        }
+    }
+}
+
+/// Windows writes "peak://start/" for "peak://start".
+fn own(url: String) -> String {
+    if url.starts_with("peak://") { url.replacen("/?", "?", 1).trim_end_matches('/').to_string() } else { url }
+}
+
 /// Turns a function into an event handler that always goes on.
 macro_rules! on {
     ($view:expr, $add:ident, $handler:ident, $f:expr) => {{
@@ -150,10 +164,7 @@ impl App {
                 let _ = s.SetIsPasswordAutosaveEnabled(self.st(|s| s.settings.save_logins));
             }
             // What shows before there is a page, so that nothing flashes white.
-            let c = look::colors(self.is_dark(), false).pill;
-            if let Ok(c2) = control.cast::<ICoreWebView2Controller2>() {
-                let _ = c2.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR { A: 255, R: (c >> 16) as u8, G: (c >> 8) as u8, B: c as u8 });
-            }
+            page_color(&control, look::colors(self.is_dark(), false).pill);
             view.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)?;
             on!(view, add_WebResourceRequested, WebResourceRequestedEventHandler, move |_, a: Option<ICoreWebView2WebResourceRequestedEventArgs>| {
                 if let (Some(a), Some(env)) = (a, self.env.get()) {
@@ -162,7 +173,7 @@ impl App {
             });
             on!(view, add_NavigationStarting, NavigationStartingEventHandler, move |_, a: Option<ICoreWebView2NavigationStartingEventArgs>| {
                 let Some(a) = a else { return };
-                let url = text(|p| a.Uri(p));
+                let url = own(text(|p| a.Uri(p)));
                 let by_hand = flag(|b| a.IsUserInitiated(b));
                 let mut kind = COREWEBVIEW2_NAVIGATION_KIND_NEW_DOCUMENT;
                 if let Ok(a3) = a.cast::<ICoreWebView2NavigationStartingEventArgs3>() {
@@ -174,6 +185,11 @@ impl App {
             });
             on!(view, add_ContentLoading, ContentLoadingEventHandler, move |view: Option<ICoreWebView2>, _| {
                 let url = view.map(|v| text(|p| v.Source(p))).unwrap_or_default();
+                let (dark, themed) = (self.st(|s| s.settings.dark), look::colors(self.is_dark(), false).pill);
+                if let Some(w) = self.web(id) {
+                    // Websites count on white, unless they are made dark.
+                    page_color(&w.control, if core::is_web(&url) && !dark { 0xffffff } else { themed });
+                }
                 let full = self.st(|s| {
                     let Some(t) = s.tab(id) else { return false };
                     (t.dirty, t.heard, t.playing) = (false, false, false);
@@ -295,17 +311,6 @@ impl App {
 
     fn load(&self, web: &Web, url: &str) {
         unsafe {
-            if core::is_player(url) {
-                // YouTube's player refuses to run unless the app says who it is.
-                let sent = self.env.get().and_then(|e| {
-                    let e = e.cast::<ICoreWebView2Environment2>().ok()?;
-                    let r = e.CreateWebResourceRequest(&HSTRING::from(url), w!("GET"), None::<&IStream>, w!("Referer: https://in.peak.browser\r\n")).ok()?;
-                    web.view.cast::<ICoreWebView2_2>().ok()?.NavigateWithWebResourceRequest(&r).ok()
-                });
-                if sent.is_some() {
-                    return;
-                }
-            }
             if web.view.Navigate(&HSTRING::from(url)).is_err() {
                 self.say("That address isn't valid");
             }
@@ -420,7 +425,7 @@ impl App {
     /// Takes over the address and title that a page has now.
     fn pull(&self, id: u64, view: Option<&ICoreWebView2>) {
         let Some(v) = view else { return };
-        let (url, title) = unsafe { (text(|p| v.Source(p)), text(|p| v.DocumentTitle(p))) };
+        let (url, title) = unsafe { (own(text(|p| v.Source(p))), text(|p| v.DocumentTitle(p))) };
         self.st(|s| {
             let Some(t) = s.tabs.iter_mut().find(|t| t.id == id) else { return };
             if t.error || !url.starts_with("http") && !url.starts_with("peak:") {
@@ -507,6 +512,10 @@ impl App {
             }
             let mut kind = COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
             a.ResourceContext(&mut kind)?;
+            if kind == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT && core::is_player(&url) {
+                // YouTube's player refuses to run unless the app says who it is.
+                request.Headers()?.SetHeader(w!("Referer"), w!("https://in.peak.browser/"))?;
+            }
             let (page, ads, lite) = self.st(|s| {
                 let page = s.tab(id).map(|t| t.url.clone()).unwrap_or_default();
                 let ads = s.settings.ads_blocked && !core::site(&page).is_some_and(|h| s.settings.ads_off.contains(&h));
@@ -534,8 +543,7 @@ impl App {
             let facts = Facts {
                 dark,
                 hour: hour(),
-                // Only a suggestion on the first page. Everywhere else it is the name you gave.
-                name: s.settings.name.clone().unwrap_or_else(|| if url == core::WELCOME { std::env::var("USERNAME").unwrap_or_default() } else { String::new() }),
+                name: s.settings.name.clone().unwrap_or_default(),
                 memory: s.memory,
                 asleep: s.tabs.iter().filter(|t| t.web.is_none()).count(),
                 tabs: s.tabs.len(),

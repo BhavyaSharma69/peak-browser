@@ -23,18 +23,21 @@ js location.href='peak://history/'
 wait 1500
 state
 js (()=>{const r=document.querySelector('#a').getBoundingClientRect();return [r.x,r.y]})()
-click 60 190
+click 60 181
 wait 3000
 state
 shot 05-stack
 move 200 20
 wait 900
 shot 06-stairs
+move 215 62
+wait 600
+shot 06b-stairs
 key ctrl+1
 wait 1000
 js document.querySelector('#i').focus()
 move 600 500
-middle 60 270
+middle 60 261
 wait 2500
 state
 shot 07-behind
@@ -123,7 +126,16 @@ click -250 52
 wait 1500
 shot 26-click
 key esc
-wait 300
+act Player or full YouTube
+wait 9000
+state
+shot 26b-full
+js [document.querySelector('video')?.currentTime,document.body.innerText.slice(0,80)]
+act Player or full YouTube
+wait 7000
+state
+shot 26c-player
+js [document.querySelector('video')?.currentTime]
 click -24 52
 wait 1500
 shot 27-menu
@@ -143,5 +155,32 @@ state
 size 620 500
 wait 1000
 shot 31-narrow
+size 1240 760
+key ctrl+shift+T
+wait 500
+go http://localhost:8123/
+wait 2500
+click 60 221
+wait 2000
+state
+click -700 52
+key ctrl+a
+type loc
+wait 500
+state
+shot 32-complete
+key esc
+open https://news.ycombinator.com/
+wait 4000
+act Put other tabs to sleep
+wait 6000
+state
+shot 33-light
+open https://www.reddit.com/
+wait 900
+shot 34-reddit
+wait 9000
+shot 35-reddit
+state
 wait 4000
 quit

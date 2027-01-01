@@ -1327,9 +1327,9 @@ fn built_in(url: &str, s: &Settings, f: &Facts) -> Option<String> {
             shell("Bookmarks", class, "", &format!("<main><h1>Bookmarks</h1>{list}</main>"))
         }
         "welcome" => {
-            let now = escape(s.name.as_deref().unwrap_or(&f.name));
+            let now = escape(s.name.as_deref().filter(|n| !n.is_empty()).unwrap_or("Your name"));
             let title = if s.name.is_none() { "Welcome to Peak" } else { "Your name" };
-            let form = format!("<form class=seek action=\"peak://set/name\"><input name=q value=\"{now}\" maxlength=30 autocomplete=off autofocus placeholder=\"Your name\" aria-label=\"Your name\"><p><button class=btn>Save</button> &nbsp; <a href=\"peak://set/name\">No name, thanks</a></p></form>");
+            let form = format!("<form class=seek action=\"peak://set/name\"><input name=q maxlength=30 autocomplete=off autofocus placeholder=\"{now}\" aria-label=\"Your name\"><p><button class=btn>Save</button> &nbsp; <a href=\"peak://set/name?none\">No name, thanks</a></p></form>");
             shell(title, class, "form-action peak:", &format!("<main><h1>{title}</h1><p>What should Peak call you? It greets you with it on a new tab, and doesn't send it anywhere.</p>{form}</main>"))
         }
         "climb" => {

@@ -442,9 +442,15 @@ impl App {
         let in_pages = ["video", "sponsors", "memory", "cookies", "ads"].contains(&key);
         match key {
             "name" => {
-                let name = core::clean_name(&core::decode(query.strip_prefix("q=").unwrap_or("")));
+                if query.is_empty() {
+                    return self.open_tab(core::WELCOME, false);
+                }
+                let name = query.strip_prefix("q=").map(|q| core::clean_name(&core::decode(q)));
                 let first = self.st(|s| s.settings.name.is_none());
-                self.change(|s| s.name = Some(name));
+                // Saving an empty field keeps the name there was.
+                if first || name.as_deref() != Some("") {
+                    self.change(|s| s.name = Some(name.unwrap_or_default()));
+                }
                 self.go(id, if first { core::START } else { core::SETTINGS });
                 self.reload_own(Some(id));
                 return;
