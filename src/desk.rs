@@ -1266,15 +1266,15 @@ mod tests {
     fn downloads_are_listed() {
         let dir = temp("down");
         let mut d = Desk::load(&dir, NOW);
-        let a = d.add_down(&dir.join("a<b>.pdf"), "https://www.site.com/a?x", 4_000_000, false);
+        let a = d.add_down(&dir.join("a&b.pdf"), "https://www.site.com/a?x", 4_000_000, false);
         let b = d.add_down(&dir.join("secret.zip"), "https://p.com/", 0, true);
         for i in 1..=3 {
             d.progress(a, i * 1_000_000, 4_000_000);
         }
         assert_eq!(d.arrow(), Some(0.75));
         let h = downs_html(&d.downs);
-        assert!(h.contains("3.0 MB of 4.0 MB, 1.0 MB/s, 1 s left, from site.com") && h.contains("a&lt;b&gt;.pdf") && h.contains(&format!("dl-pause-{a}")));
-        std::fs::write(dir.join("a<b>.pdf"), b"12345").unwrap();
+        assert!(h.contains("3.0 MB of 4.0 MB, 1.0 MB/s, 1 s left, from site.com") && h.contains("a&amp;b.pdf") && h.contains(&format!("dl-pause-{a}")));
+        std::fs::write(dir.join("a&b.pdf"), b"12345").unwrap();
         d.stage(a, Stage::Done);
         d.stage(b, Stage::Failed(String::new()));
         let h = downs_html(&d.downs);
@@ -1283,7 +1283,7 @@ mod tests {
         // Private ones leave no trace, and one that was running waits for the next start.
         d.add_down(&dir.join("big.iso"), "https://q.com/", 9, false);
         let again = Desk::load(&dir, NOW);
-        assert_eq!(again.downs.iter().map(|d| (d.name.as_str(), d.stage.clone())).collect::<Vec<_>>(), [("a<b>.pdf", Stage::Done), ("big.iso", Stage::Waiting)]);
+        assert_eq!(again.downs.iter().map(|d| (d.name.as_str(), d.stage.clone())).collect::<Vec<_>>(), [("a&b.pdf", Stage::Done), ("big.iso", Stage::Waiting)]);
         assert_eq!(d.press(&format!("dl-pause-{a}"), &mut Settings::default()), Then::Down("pause".into(), a));
         assert!(d.freshen(1, core::DOWNLOADS, &Settings::default(), NOW).is_some());
         assert!(d.freshen(1, core::DOWNLOADS, &Settings::default(), NOW).is_none(), "nothing changed");
