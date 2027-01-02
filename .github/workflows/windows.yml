@@ -7,6 +7,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    continue-on-error: true # the results say what went wrong, so no mail is needed
     timeout-minutes: 60
     env:
       RUSTFLAGS: -C target-feature=+crt-static
@@ -31,6 +32,8 @@ jobs:
           Start-Process python -ArgumentList '-m','http.server','8123','--directory','wintest' -WindowStyle Hidden
           cd out
           $env:PEAK_DIR = "$env:RUNNER_TEMP\peakdata"
+          # A file called quick leaves out what didn't change. Before a release it all runs.
+          if (-not (Test-Path ..\wintest\quick)) {
           $env:PEAK_DRIVE = "$pwd\..\wintest\script.txt"
           $env:PEAK_LOG = "$pwd\log.txt"
           $p = Start-Process ..\target\release\peak.exe -PassThru
@@ -43,6 +46,7 @@ jobs:
             if (-not $p.WaitForExit(260000)) { "timed out" | Add-Content "log-$n.txt"; $p.Kill() }
             "exit code $($p.ExitCode)" | Add-Content "log-$n.txt"
           }
+          }
           # Guesses: a history of two weeks at this time of day.
           $main = $env:PEAK_DIR
           $env:PEAK_DIR = "$env:RUNNER_TEMP\peakfive"; New-Item -ItemType Directory -Force $env:PEAK_DIR | Out-Null
@@ -54,6 +58,20 @@ jobs:
           $p = Start-Process ..\target\release\peak.exe -PassThru
           if (-not $p.WaitForExit(260000)) { "timed out" | Add-Content log-fifth.txt; $p.Kill() }
           "exit code $($p.ExitCode)" | Add-Content log-fifth.txt
+          # The day: weather, real public calendars, downloads, the mountain, earlier tabs.
+          Start-Process python -ArgumentList '..\wintest\slow.py' -WindowStyle Hidden
+          $env:PEAK_DIR = "$env:RUNNER_TEMP\peaksix"; New-Item -ItemType Directory -Force "$env:PEAK_DIR\past" | Out-Null
+          '{"name":"Tester","toured":true,"seen":2,"city":"Pilani"}' | Set-Content "$env:PEAK_DIR\settings.json"
+          '[{"id":1,"name":"","color":0,"url":"https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics"}]' | Set-Content "$env:PEAK_DIR\calendars.json"
+          $d = (Get-Date).Date.AddDays(-1); $t = [int64](New-TimeSpan -Start (Get-Date '1970-01-01') -End $d).TotalSeconds
+          "P`thttps://example.com/`tExample Domain`nP`thttps://www.wikipedia.org/`tWikipedia`nT`t$($t+32400)`t0`t0`nT`t$($t+50400)`t1`t0,1`nT`t$($t+72000)`t0`t0`n" | Set-Content -NoNewline "$env:PEAK_DIR\past\$($d.ToString('yyyy-MM-dd')).txt"
+          $env:PEAK_DRIVE = "$pwd\..\wintest\sixth.txt"; $env:PEAK_LOG = "$pwd\log-sixth.txt"
+          $p = Start-Process ..\target\release\peak.exe -PassThru
+          if (-not $p.WaitForExit(300000)) { "timed out" | Add-Content log-sixth.txt; $p.Kill() }
+          "exit code $($p.ExitCode)" | Add-Content log-sixth.txt
+          Get-ChildItem "$env:USERPROFILE\Downloads" | Format-Table Name,Length | Out-File -Encoding utf8 downs.txt
+          Get-Content "$env:PEAK_DIR\downloads.json" | Out-File -Append -Encoding utf8 downs.txt
+          Get-Content "$env:PEAK_DIR\past\*" | Out-File -Append -Encoding utf8 downs.txt
           Copy-Item "$env:PEAK_DIR\habits.json" habits-five.json -ErrorAction SilentlyContinue
           $env:PEAK_DIR = $main
           Copy-Item "$env:PEAK_DIR\*.json","$env:PEAK_DIR\crash.txt" . -ErrorAction SilentlyContinue

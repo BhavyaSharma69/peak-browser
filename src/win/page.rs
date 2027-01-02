@@ -246,6 +246,22 @@ impl App {
                 let on = view.is_some_and(|v| flag(|b| v.ContainsFullScreenElement(b)));
                 self.later(move |app| app.full_screen(on));
             });
+            if let Ok(v4) = view.cast::<ICoreWebView2_4>() {
+                on!(v4, add_DownloadStarting, DownloadStartingEventHandler, move |_, a: Option<ICoreWebView2DownloadStartingEventArgs>| {
+                    let Some(a) = a else { return };
+                    let Ok(op) = a.DownloadOperation() else { return };
+                    let _ = a.SetHandled(true); // Peak has a list of its own
+                    let (path, url) = (PathBuf::from(text(|p| a.ResultFilePath(p))), text(|p| op.Uri(p)));
+                    let mut total = 0i64;
+                    let _ = op.TotalBytesToReceive(&mut total);
+                    let down = self.st(|s| {
+                        let private = s.tab(id).is_some_and(|t| t.private);
+                        s.desk.add_down(&path, &url, total.max(0) as u64, private)
+                    });
+                    self.downs.borrow_mut().push((down, id, op));
+                    self.say(&format!("Downloading {}", path.file_name().unwrap_or_default().to_string_lossy()));
+                });
+            }
             if let Ok(v8) = view.cast::<ICoreWebView2_8>() {
                 on!(v8, add_IsDocumentPlayingAudioChanged, IsDocumentPlayingAudioChangedEventHandler, move |view: Option<ICoreWebView2>, _| {
                     let on = view.and_then(|v| v.cast::<ICoreWebView2_8>().ok()).is_some_and(|v| flag(|b| v.IsDocumentPlayingAudio(b)));
@@ -559,6 +575,7 @@ impl App {
             let facts = Facts {
                 next: if start { s.habits.guesses(local, 3) } else { vec![] },
                 score: s.habits.score(),
+                desk: (!private || url != core::START).then_some(&s.desk),
                 dark,
                 hour: hour(),
                 name: s.settings.name.clone().unwrap_or_default(),
@@ -1127,6 +1144,7 @@ impl App {
         self.st(|s| {
             s.history.clear();
             s.habits.clear();
+            s.desk.clear();
             s.closed.clear();
             s.history_changed = true;
         });

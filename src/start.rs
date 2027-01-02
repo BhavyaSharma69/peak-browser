@@ -101,7 +101,7 @@ pub fn page(s: &Settings, f: &Facts) -> String {
     let first = escape(f.name.trim());
     let dark = t.is_dark(f.dark);
     let p = match t {
-        Theme::Standard => standard(f, &first, dark),
+        Theme::Standard => standard(s, f, &first, dark),
         Theme::Basic => Page { art: String::new(), hello: greet(core::hello(f.hour), &first), above: String::new(), below: String::new(), hint: format!("Search {who}"), style: String::new(), dark },
         Theme::Antique => antique(f, &first, dark),
         Theme::Brainfuck => terminal(f, &first),
@@ -134,15 +134,18 @@ pub fn page(s: &Settings, f: &Facts) -> String {
         1 => ", 1 tab asleep".into(),
         n => format!(", {n} tabs asleep"),
     };
+    let sides = f.desk.filter(|_| s.day).map_or(String::new(), |d| {
+        format!("<aside class=\"side l\" id=dayl>{}</aside><aside class=\"side r\" id=dayr aria-label=Calendar>{}</aside>", d.left(s, f.local), d.right(s, f.local))
+    });
     let hint = if p.hint.is_empty() { format!("Search {who}") } else { p.hint };
     let body = format!(
         "{}<main><h1>{}</h1>{}<form action=\"{action}\">\
          <svg viewBox=\"0 0 16 16\"><path d=\"M11 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M10 10l3.2 3.2\"/></svg>\
-         <input name=q autocomplete=off aria-label=\"Search {who}\" placeholder=\"{hint}\"></form>{next}{tiles}{}</main>\
+         <input name=q autocomplete=off aria-label=\"Search {who}\" placeholder=\"{hint}\"></form>{next}{tiles}{}</main>{sides}\
          <div class=foot><span>Using {}{sleeping}</span><a href=\"{}\">History</a><a href=\"{}\">Bookmarks</a><a href=\"{}\">Settings</a></div>",
         p.art, p.hello, p.above, p.below, core::megabytes(f.memory), core::HISTORY, core::BOOKMARKS, core::SETTINGS
     );
-    let class = format!("start{}\" style=\"{}", if p.dark { " dark" } else { "" }, p.style);
+    let class = format!("start{}{}\" style=\"{}", if sides.is_empty() { "" } else { " day" }, if p.dark { " dark" } else { "" }, p.style);
     core::shell("New Tab", &class, "form-action https:", &body)
 }
 
@@ -152,10 +155,10 @@ fn greet(hello: &str, first: &str) -> String {
 
 // ---------------------------------------------------------------- one by one
 
-fn standard(f: &Facts, first: &str, dark: bool) -> Page {
+fn standard(s: &Settings, f: &Facts, first: &str, dark: bool) -> Page {
     let sky = core::sky(f.hour, dark);
     let night = !(5..=19).contains(&f.hour);
-    let mut art = core::landscape(&sky, night);
+    let mut art = core::landscape(&sky, night, if s.mountain { f.desk.map_or(1.0, |d| d.mountain.size(f.day())) } else { 1.0 });
     if night {
         // A few stars that twinkle, and one that falls.
         for (i, (x, y)) in [(12, 14), (27, 31), (41, 9), (58, 24), (69, 11), (76, 37), (90, 20)].into_iter().enumerate() {

@@ -7,7 +7,7 @@ use windows::core::HSTRING;
 use windows::Win32::UI::Shell::ShellExecuteW;
 
 /// Everything the menus offer: its name, its key with Ctrl+Shift, and its key with Ctrl+Alt.
-const ACTIONS: [(&str, Option<char>, Option<char>); 30] = [
+const ACTIONS: [(&str, Option<char>, Option<char>); 32] = [
     ("New tab", None, None),
     ("New private tab", Some('N'), None),
     ("Reopen closed tab", Some('T'), None),
@@ -16,6 +16,8 @@ const ACTIONS: [(&str, Option<char>, Option<char>); 30] = [
     ("Notes", None, None),
     ("Reading list", None, None),
     ("Downloads", None, Some('L')),
+    ("Time travel", None, Some('T')),
+    ("Your mountain", None, None),
     ("Print", None, None),
     ("Settings", None, None),
     ("Reader mode", Some('R'), None),
@@ -42,7 +44,7 @@ const ACTIONS: [(&str, Option<char>, Option<char>); 30] = [
 
 const MAIN_MENU: &[&str] = &[
     "New tab", "New private tab", "Reopen closed tab", "",
-    "History", "Bookmarks", "Downloads", "Notes", "Reading list", "",
+    "History", "Time travel", "Bookmarks", "Downloads", "Notes", "Reading list", "Your mountain", "",
     "Highlight selected text", "Save article for offline", "Print", "",
     "Player or full YouTube", "Play next in queue", "",
     "Put other tabs to sleep", "Close other tabs", "",
@@ -118,6 +120,7 @@ impl App {
             Spot::Reader => self.reader(),
             Spot::Moon => self.toggle_dark(),
             Spot::Player => self.switch_player(),
+            Spot::Downloads => self.act("Downloads"),
             Spot::Memory => self.act("Put other tabs to sleep"),
             Spot::Reveal => self.uncover(),
             Spot::Speed => {
@@ -289,13 +292,9 @@ impl App {
                 self.change(|s| s.toured = true);
                 self.open_tab(core::TOUR, false);
             }
-            "Downloads" => {
-                if let Some(v) = self.active_web().and_then(|w| w.view.cast::<ICoreWebView2_9>().ok()) {
-                    unsafe {
-                        let _ = v.OpenDefaultDownloadDialog();
-                    }
-                }
-            }
+            "Downloads" => self.open_tab(core::DOWNLOADS, false),
+            "Time travel" => self.open_tab(core::PAST, false),
+            "Your mountain" => self.open_tab(core::MOUNTAIN, false),
             "Print" => self.eval(id, "print()"),
             "Reader mode" => self.reader(),
             "Highlight selected text" => self.highlight(),
@@ -443,6 +442,33 @@ impl App {
     // ---------------------------------------------------------------- settings
 
     pub(super) fn setting(&'static self, id: u64, name: &str) {
+        match self.st(|s| s.desk.press(name, &mut s.settings)) {
+            desk::Then::Other => {}
+            desk::Then::Say(text) => return self.say(text),
+            then => {
+                self.change(|_| ());
+                match then {
+                    desk::Then::Open(pages) => {
+                        // Those that are open already stay as they are.
+                        let open: Vec<String> = self.st(|s| s.tabs.iter().map(|t| core::lasting(&t.url)).collect());
+                        let pages: Vec<Page> = pages.into_iter().filter(|p| !open.contains(&p.url)).collect();
+                        self.add_pages(&pages);
+                        self.say(&match pages.len() {
+                            0 => "All of those are open already".to_string(),
+                            1 => "1 tab is back".to_string(),
+                            n => format!("{n} tabs are back"),
+                        });
+                        return self.refresh_soon();
+                    }
+                    desk::Then::Down(what, n) => self.download_button(id, &what, n),
+                    _ => {}
+                }
+                if let Some(w) = self.web(id) {
+                    let _ = unsafe { w.view.Reload() };
+                }
+                return;
+            }
+        }
         let (path, query) = name.split_once('?').unwrap_or((name, ""));
         let (key, value) = path.trim_end_matches('/').split_once('-').unwrap_or((path.trim_end_matches('/'), ""));
         let n: u64 = value.parse().unwrap_or(0);

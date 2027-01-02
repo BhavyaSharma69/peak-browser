@@ -3,7 +3,9 @@
 #![recursion_limit = "1024"]
 
 mod core;
+mod desk;
 mod habits;
+mod ics;
 mod look;
 mod splash;
 mod start;

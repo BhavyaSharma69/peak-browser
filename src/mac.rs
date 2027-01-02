@@ -6,6 +6,7 @@
 
 use crate::look::{self, Box2, Look, Scene, Shape, Spot, Step, TabLook};
 use crate::core::{self, Facts, Page, Session, Settings, TabInfo, Workspace};
+use crate::desk::{self, Desk, Stage};
 use crate::habits::{self, Habits};
 use crate::study;
 use block2::{DynBlock, RcBlock};
@@ -19,7 +20,7 @@ use objc2_foundation::*;
 use objc2_web_kit::*;
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeSet, HashMap};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicBool, Ordering};
 use crate::theme::{self, Move, Theme};
@@ -115,7 +116,11 @@ struct State {
     lite_list: Option<Retained<WKContentRuleList>>,
     big_list: Option<Retained<WKContentRuleList>>,
     private_store: Option<Retained<WKWebsiteDataStore>>,
-    downloads: Vec<(Retained<WKDownload>, PathBuf)>,
+    /// Running downloads, and their number in the list.
+    downloads: Vec<(Retained<WKDownload>, u64)>,
+    desk: Desk,
+    /// Peak closes once this many downloads have said where they stopped.
+    leaving: Option<usize>,
     message: String,
     message_ticks: u32,
     ticks: u64,
@@ -532,6 +537,20 @@ define_class!(
         fn quit_with_window(&self, _a: &NSApplication) -> bool {
             true
         }
+        #[unsafe(method(applicationShouldTerminate:))]
+        fn may_quit(&self, _a: &NSApplication) -> NSApplicationTerminateReply {
+            let ids: Vec<u64> = self.st(|s| s.downloads.iter().map(|d| d.1).collect());
+            if ids.is_empty() {
+                return NSApplicationTerminateReply::TerminateNow;
+            }
+            // Each says how to go on later. That takes a moment, but never long.
+            self.st(|s| s.leaving = Some(ids.len()));
+            for id in ids {
+                self.pause_download(id, Stage::Waiting);
+            }
+            unsafe { self.performSelector_withObject_afterDelay(sel!(leaveNow:), None, 3.0) };
+            NSApplicationTerminateReply::TerminateLater
+        }
         #[unsafe(method(applicationWillTerminate:))]
         fn will_quit(&self, _n: &NSNotification) {
             self.save_all();
@@ -911,19 +930,46 @@ define_class!(
             let path = core::free_path(&home().join("Downloads"), &name.to_string());
             let url = NSURL::fileURLWithPath(&ns(&path.to_string_lossy()));
             self.say(&format!("Downloading {}", file_name(&path)));
-            self.st(|s| s.downloads.push((download.retain(), path)));
+            let private = unsafe { download.webView() }.and_then(|w| self.tab_by_web(&w, |t| t.private)).unwrap_or(false);
+            let from = unsafe { download.originalRequest() }.and_then(|r| r.URL()).and_then(|u| u.absoluteString()).map(|s| s.to_string()).unwrap_or_default();
+            self.st(|s| {
+                let known = s.downloads.iter().find(|(d, _)| std::ptr::eq(Retained::as_ptr(d), download)).map(|d| d.1);
+                match known {
+                    // One that goes on, but from the beginning.
+                    Some(id) => {
+                        if let Some(d) = s.desk.down(id) {
+                            d.path = path;
+                        }
+                    }
+                    None => {
+                        let id = s.desk.add_down(&path, &from, 0, private);
+                        s.downloads.push((download.retain(), id));
+                    }
+                }
+            });
+            self.refresh_soon();
             done.call((Retained::as_ptr(&url).cast_mut(),));
         }
         #[unsafe(method(downloadDidFinish:))]
         fn download_done(&self, d: &WKDownload) {
-            if let Some(path) = self.take_download(d) {
-                self.say(&format!("Saved {} to Downloads", file_name(&path)));
+            if let Some(id) = self.take_download(d) {
+                let name = self.st(|s| {
+                    s.desk.stage(id, Stage::Done);
+                    s.desk.down(id).map(|d| d.name.clone()).unwrap_or_default()
+                });
+                self.say(&format!("Saved {name} to Downloads"));
             }
         }
         #[unsafe(method(download:didFailWithError:resumeData:))]
-        fn download_failed(&self, d: &WKDownload, e: &NSError, _resume: Option<&NSData>) {
-            let name = self.take_download(d).map_or("The download".into(), |p| file_name(&p));
-            self.say(&format!("{name} failed: {}", e.localizedDescription()));
+        fn download_failed(&self, d: &WKDownload, e: &NSError, resume: Option<&NSData>) {
+            let Some(id) = self.take_download(d) else { return };
+            self.keep_resume(id, resume);
+            let why = e.localizedDescription().to_string();
+            let name = self.st(|s| {
+                s.desk.stage(id, Stage::Failed(why.trim_end_matches('.').into()));
+                s.desk.down(id).map(|d| d.name.clone()).unwrap_or_default()
+            });
+            self.say(&format!("{name} stopped: {why}"));
         }
     }
 
@@ -954,6 +1000,7 @@ define_class!(
                     let facts = Facts {
                         next: if text == core::START && s.settings.guess && !private { s.habits.guesses(local, 3) } else { vec![] },
                         score: s.habits.score(),
+                        desk: (!private || text != core::START).then_some(&s.desk),
                         notes: &s.extra.notes,
                         articles,
                         hits,
@@ -1746,7 +1793,19 @@ define_class!(
         }
         #[unsafe(method(showDownloads:))]
         fn showDownloads(&self, _s: Option<&AnyObject>) {
-            open_path(&home().join("Downloads"));
+            self.open_own(core::DOWNLOADS);
+        }
+        #[unsafe(method(leaveNow:))]
+        fn leaveNow(&self, _s: Option<&AnyObject>) {
+            self.leave();
+        }
+        #[unsafe(method(showPast:))]
+        fn showPast(&self, _s: Option<&AnyObject>) {
+            self.open_own(core::PAST);
+        }
+        #[unsafe(method(showMountain:))]
+        fn showMountain(&self, _s: Option<&AnyObject>) {
+            self.open_own(core::MOUNTAIN);
         }
         #[unsafe(method(editBlockList:))]
         fn editBlockList(&self, _s: Option<&AnyObject>) {
@@ -1946,6 +2005,7 @@ impl Delegate {
             s.bookmarks = bookmarks;
             s.history = history;
             s.habits = core::load(&me_habits);
+            s.desk = Desk::load(me_habits.parent().unwrap_or(Path::new(".")), local_time());
             s.habits.begin(&s.history, local_time() as i64 - core::now() as i64);
         });
         if self.st(|s| s.settings.seen < 2) {
@@ -2027,6 +2087,7 @@ impl Delegate {
             core::save(&self.file("history.json"), &h);
             core::save(&self.file("habits.json"), &habits);
         }
+        self.st(|s| s.desk.save());
     }
 
     // ---- tabs
@@ -2798,7 +2859,7 @@ impl Delegate {
                 if let Some(name) = url.strip_prefix("peak://set/") {
                     // Only a click on the settings page itself counts.
                     let real = main
-                        && action.navigationType() == WKNavigationType::LinkActivated
+                        && matches!(action.navigationType(), WKNavigationType::LinkActivated | WKNavigationType::FormSubmitted)
                         && core::may_set(&web_url(web), name);
                     let after = if real { After::Setting(name.to_string()) } else { After::Nothing };
                     return (P::Cancel, after);
@@ -3351,6 +3412,7 @@ impl Delegate {
         self.st(|s| {
             s.history.clear();
             s.habits.clear();
+            s.desk.clear();
             s.closed.clear();
             s.settings.accounts.clear();
             s.icons.clear();
@@ -3376,12 +3438,184 @@ impl Delegate {
     fn adopt_download(&self, d: &WKDownload) {
         unsafe { d.setDelegate(Some(ProtocolObject::from_ref(self))) };
     }
-    fn take_download(&self, d: &WKDownload) -> Option<PathBuf> {
+    fn take_download(&self, d: &WKDownload) -> Option<u64> {
         let item = self.st(|s| {
             let i = s.downloads.iter().position(|(x, _)| std::ptr::eq(Retained::as_ptr(x), d))?;
             Some(s.downloads.remove(i))
         });
-        item.map(|(_, p)| p)
+        item.map(|(_, id)| id)
+    }
+
+    /// What WebKit needs to go on with a download where it stopped.
+    fn resume_file(&self, id: u64) -> PathBuf {
+        self.file("resume").join(format!("{id}"))
+    }
+    fn keep_resume(&self, id: u64, data: Option<&NSData>) {
+        let file = self.resume_file(id);
+        let private = self.st(|s| s.desk.down(id).is_none_or(|d| d.private));
+        match data.filter(|_| !private) {
+            Some(d) => {
+                let _ = std::fs::create_dir_all(self.file("resume"));
+                let _ = std::fs::write(file, d.to_vec());
+            }
+            None => {
+                let _ = std::fs::remove_file(file);
+            }
+        }
+    }
+
+    /// Stops a download in a way that it can go on later.
+    fn pause_download(&self, id: u64, stage: Stage) {
+        let found = self.st(|s| {
+            let i = s.downloads.iter().position(|d| d.1 == id)?;
+            s.desk.stage(id, stage);
+            Some(s.downloads.remove(i).0)
+        });
+        let Some(d) = found else { return };
+        let me = self.retain();
+        let done = RcBlock::new(move |data: *mut NSData| {
+            me.keep_resume(id, unsafe { data.as_ref() });
+            let last = me.st(|s| {
+                s.leaving = s.leaving.map(|n| n.saturating_sub(1));
+                s.leaving == Some(0)
+            });
+            if last {
+                me.leave();
+            }
+        });
+        unsafe { d.cancel(Some(&done)) };
+        self.refresh_soon();
+    }
+
+    fn resume_download(&self, id: u64) {
+        let Some((url, private)) = self.st(|s| s.desk.down(id).filter(|d| !d.on()).map(|d| (d.url.clone(), d.private))) else { return };
+        let web = self.st(|s| s.tabs.iter().filter(|t| t.private == private).find_map(|t| t.web.clone()));
+        let Some(web) = web else { return self.say("Open a page first, then press Resume") };
+        let me = self.retain();
+        let go = RcBlock::new(move |d: NonNull<WKDownload>| {
+            let d = unsafe { d.as_ref() };
+            me.adopt_download(d);
+            me.st(|s| {
+                s.downloads.push((d.retain(), id));
+                s.desk.stage(id, Stage::Running);
+            });
+            me.refresh_soon();
+        });
+        match std::fs::read(self.resume_file(id)) {
+            Ok(bytes) => unsafe { web.resumeDownloadFromResumeData_completionHandler(&NSData::with_bytes(&bytes), &go) },
+            // Nothing to go on with, so start again.
+            Err(_) if core::is_web(&url) => {
+                self.st(|s| s.desk.down(id).map(|d| (d.got, d.total) = (0, 0)));
+                let Some(u) = NSURL::URLWithString(&ns(&url)) else { return };
+                unsafe { web.startDownloadUsingRequest_completionHandler(&NSURLRequest::requestWithURL(&u), &go) };
+            }
+            Err(_) => self.say("Start this one again from its page"),
+        }
+        let _ = std::fs::remove_file(self.resume_file(id));
+    }
+
+    fn download_button(&self, what: &str, id: u64) {
+        let Some((path, on)) = self.st(|s| s.desk.down(id).map(|d| (d.path.clone(), d.on()))) else { return };
+        let text = path.to_string_lossy().into_owned();
+        match what {
+            "pause" => self.pause_download(id, Stage::Paused),
+            "resume" => self.resume_download(id),
+            "stop" => {
+                if on {
+                    self.pause_download(id, Stage::Paused);
+                }
+                let _ = std::fs::remove_file(&path);
+                let _ = std::fs::remove_file(self.resume_file(id));
+                self.st(|s| {
+                    s.desk.downs.retain(|d| d.id != id);
+                    s.desk.save_downs();
+                });
+            }
+            "open" | "show" if !path.exists() => self.say("That file was moved or deleted"),
+            "open" => {
+                NSWorkspace::sharedWorkspace().openURL(&NSURL::fileURLWithPath(&ns(&text)));
+            }
+            "show" => {
+                NSWorkspace::sharedWorkspace().selectFile_inFileViewerRootedAtPath(Some(&ns(&text)), &ns(""));
+            }
+            _ => {}
+        }
+    }
+
+    fn leave(&self) {
+        if self.st(|s| s.leaving.take()).is_some() {
+            NSApplication::sharedApplication(self.mtm()).replyToApplicationShouldTerminate(true);
+        }
+    }
+
+    // ---- clock, calendar, mountain and earlier tabs
+
+    /// One tab is enough for each of these pages.
+    fn open_own(&self, url: &str) {
+        match self.st(|s| s.tabs.iter().find(|t| t.url.trim_end_matches('/') == url && !t.private).map(|t| t.id)) {
+            Some(id) => self.select(id),
+            None => self.open_tab(url, false, false),
+        }
+    }
+
+    fn desk_tick(&self, n: u64, visible: bool) {
+        let local = local_time();
+        let front = visible && NSApplication::sharedApplication(self.mtm()).isActive();
+        let (away, moved) = (idle() > 120.0, self.st(|s| {
+            let mut moved = false;
+            for (d, id) in &s.downloads {
+                // WKDownload has reported its progress like this since macOS 11.3.
+                let p: Option<Retained<NSObject>> = unsafe { msg_send![&**d, progress] };
+                if let Some(p) = p {
+                    let (got, total): (i64, i64) = unsafe { (msg_send![&*p, completedUnitCount], msg_send![&*p, totalUnitCount]) };
+                    s.desk.progress(*id, got.max(0) as u64, total.max(0) as u64);
+                    moved = true;
+                }
+            }
+            moved
+        }));
+        if moved {
+            self.refresh_soon();
+        }
+        let found = self.st(|s| {
+            let now = s.tabs.iter().find(|t| t.id == s.active && !t.private).map(|t| (t.url.clone(), t.title.clone(), !t.audible.is_empty()));
+            let here = now.as_ref().filter(|t| front && (!away || t.2 || !core::is_web(&t.0))).map(|t| (t.0.as_str(), t.1.as_str()));
+            s.desk.tick(&s.settings, &desk::Now { local, utc: core::now(), page: here }, local_at);
+            if s.ready && n % 10 == 4 {
+                let keep: Vec<&Tab> = s.tabs.iter().filter(|t| !t.private).collect();
+                let pages: Vec<Page> = keep.iter().map(|t| t.page()).collect();
+                s.desk.remember(&s.settings, &pages, keep.iter().position(|t| t.id == s.active).unwrap_or(usize::MAX), local);
+            }
+            let found = s.desk.take(&mut s.settings);
+            if s.desk.wants(&s.settings) {
+                s.desk.refresh(&s.settings, local_at);
+            }
+            found
+        });
+        if found {
+            self.change(|_| ());
+            // The settings say what was found.
+            let webs: Vec<_> = self.st(|s| s.tabs.iter().filter(|t| t.url.starts_with(core::SETTINGS)).filter_map(|t| t.web.clone()).collect());
+            webs.iter().for_each(|w| unsafe {
+                w.reload();
+            });
+        }
+        if visible {
+            if let Some((web, js)) = self.st(|s| {
+                let id = s.active;
+                let (url, web) = s.tabs.iter().find(|t| t.id == id && !t.private && !t.loading).and_then(|t| Some((t.url.clone(), t.web.clone()?)))?;
+                Some((web, s.desk.freshen(id, &url, &s.settings, local)?))
+            }) {
+                self.eval(&web, &js, None);
+            }
+        }
+        // Downloads that were cut off when Peak closed go on.
+        if n == 4 {
+            let waiting: Vec<u64> = self.st(|s| s.desk.downs.iter().filter(|d| d.stage == Stage::Waiting).map(|d| d.id).collect());
+            for id in waiting {
+                self.resume_download(id);
+            }
+        }
     }
 
     // ---- messages and dialogs
@@ -3463,6 +3697,7 @@ impl Delegate {
             self.use_big_list(false);
         }
         self.extra_tick(n.0);
+        self.desk_tick(n.0, visible);
         if n.0 % 10 == 0 {
             self.manage_sleep();
         }
@@ -3586,6 +3821,7 @@ impl Delegate {
                 dark_sites: set.dark,
                 speed: (speed != 1.0 || now.is_some_and(|t| t.media_frame.is_some())).then(|| format!("{speed}×")),
                 memory: core::megabytes(s.memory),
+                downloads: s.desk.arrow(),
                 editing,
                 finding: s.finding,
                 find_note: s.find_note.clone(),
@@ -3877,6 +4113,7 @@ impl Delegate {
             Spot::Reader => self.reader(),
             Spot::Speed => menu!(self, cycleSpeed:),
             Spot::Player => self.switch_player(),
+            Spot::Downloads => menu!(self, showDownloads:),
             Spot::Moon => menu!(self, toggleDark:),
             Spot::Memory => {
                 menu!(self, sleepOthers:);
@@ -3932,6 +4169,32 @@ impl Delegate {
 
     /// A control on the settings page was clicked.
     fn setting(&self, web: &WKWebView, name: &str) {
+        match self.st(|s| s.desk.press(name, &mut s.settings)) {
+            desk::Then::Other => {}
+            desk::Then::Say(text) => return self.say(text),
+            then => {
+                self.change(|_| ());
+                match then {
+                    desk::Then::Open(pages) => {
+                        // Those that are open already stay as they are.
+                        let open: Vec<String> = self.st(|s| s.tabs.iter().map(|t| core::lasting(&t.url)).collect());
+                        let pages: Vec<Page> = pages.into_iter().filter(|p| !open.contains(&p.url)).collect();
+                        self.add_pages(&pages);
+                        self.say(&match pages.len() {
+                            0 => "All of those are open already".to_string(),
+                            1 => "1 tab is back".to_string(),
+                            n => format!("{n} tabs are back"),
+                        });
+                        self.refresh_soon();
+                        return;
+                    }
+                    desk::Then::Down(what, id) => self.download_button(&what, id),
+                    _ => {}
+                }
+                unsafe { web.reload() };
+                return;
+            }
+        }
         let (key, value) = name.split_once('-').unwrap_or((name, ""));
         let n: u64 = value.parse().unwrap_or(0);
         match key {
@@ -4321,6 +4584,8 @@ impl Delegate {
         add(&m, "Back", sel!(pageBack:), "[", C, 0);
         add(&m, "Forward", sel!(pageForward:), "]", C, 0);
         add(&m, "Show History", sel!(showHistory:), "y", C, 0);
+        add(&m, "Time Travel", sel!(showPast:), "t", co, 0);
+        line(&m);
 
         let m = menu("Bookmarks");
         add(&m, "Add or Remove Bookmark", sel!(toggleBookmark:), "d", C, 0);
@@ -4334,6 +4599,8 @@ impl Delegate {
         line(&m);
         add(&m, "Save Article for Offline", sel!(saveArticle:), "s", cs, 0);
         add(&m, "Show Reading List", sel!(showReading:), "", C, 0);
+        line(&m);
+        add(&m, "Your Mountain", sel!(showMountain:), "", C, 0);
         line(&m);
         add(&m, "Copy Citation as BibTeX", sel!(citeBibtex:), "b", cs, 0);
         add(&m, "Copy Citation as APA", sel!(citeApa:), "a", cs, 0);
@@ -4462,10 +4729,23 @@ fn plain_field(f: &NSTextField, target: &AnyObject, action: Sel) {
 /// The hour on the Mac's clock.
 /// Seconds since 1970, as if this time zone were the only one.
 fn local_time() -> u64 {
-    let now = core::now() as libc::time_t;
+    local_at(core::now() as i64).max(0) as u64
+}
+fn local_at(at: i64) -> i64 {
     let mut t: libc::tm = unsafe { std::mem::zeroed() };
-    let off = if unsafe { libc::localtime_r(&now, &mut t) }.is_null() { 0 } else { t.tm_gmtoff };
-    (now + off).max(0) as u64
+    let off = if unsafe { libc::localtime_r(&(at as libc::time_t), &mut t) }.is_null() { 0 } else { t.tm_gmtoff };
+    at + off
+}
+
+/// Seconds since anyone touched the keyboard, mouse or trackpad.
+fn idle() -> f64 {
+    // AppKit has loaded this already, so it only has to be found.
+    let f = unsafe { libc::dlsym(libc::RTLD_DEFAULT, c"CGEventSourceSecondsSinceLastEventType".as_ptr()) };
+    if f.is_null() {
+        return 0.0;
+    }
+    let f: extern "C" fn(i32, u32) -> f64 = unsafe { std::mem::transmute(f) };
+    f(0, u32::MAX)
 }
 
 /// How much of the memory is free, in percent, as macOS counts it.

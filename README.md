@@ -37,6 +37,24 @@ Not there yet: video previews while swiping, the command bar, split view, peek, 
 
 It is tested by a script on a Windows machine at GitHub (`wintest/`), which also takes screenshots. No one has used it daily yet.
 
+## New in 6.0
+
+**Your day beside a new tab:** the time, day and date, the weather, and the next five things in your calendar.
+
+- **Any number of calendars.** Each account gets its own colour, and something that is in two accounts is shown once with both colours. Click a colour in Settings to change it. Video calls get a **Join call** link.
+- **To add one:** Settings > Calendars, and paste the calendar's *secret address in iCal format*. Google Calendar's own settings have it, under the name of your calendar. Peak can only read with it. There is no Google sign-in in Peak itself, and no server in between.
+- The address is as good as a password for reading that calendar. It stays in `calendars.json` in Peak's folder, which only your user account can read, and it isn't in the backup file. Some colleges and companies turn it off.
+- **Weather** comes from [Open-Meteo](https://open-meteo.com/), which needs no account. Type your town in Settings. It gets the name of your town, and your IP address like any website.
+- Both are fetched only while a new tab is in front, at most every 10 minutes.
+
+**Downloads** (⌥⌘L). How far each file is, how fast, and how long it still takes. Pause, go on, cancel, open, or show in the folder. An arrow in the toolbar shows that something is on its way. On a Mac, a download that was running when you quit goes on when you start Peak again, if the website allows that. On Windows, Peak asks before it closes.
+
+**Time travel** (⌥⌘T). Drag to a time and see the tabs you had open then. Open one, or all of them. Peak writes down which tabs are open when that changes, keeps it for a month on your computer, and leaves out private tabs.
+
+**Your mountain.** The mountain on a new tab is small now, and it grows on days when you study more than you scroll: 2 m for each minute that studying is ahead, up to 300 m a day. Bad days cost nothing. Everest is 8,849 m. YouTube counts as studying when it looks like a lecture. **Study > Your Mountain** shows two weeks and lets you choose what counts as what. Time is only counted while a page is in front and you're there, and never leaves your computer.
+
+All four have a switch in **Settings > New tab**, except downloads.
+
 ## New in 5.9
 
 **Peak guesses what you open next.** It counts what you open at what time of day, what you open after what, which link you always click on a page, and what you type.
@@ -213,7 +231,7 @@ If a site looks broken, click the shield to allow ads there, then check that the
 - To skip sponsors, Peak asks sponsor.ajay.app for a group of videos that includes yours, not for yours by name. Turn it off in Settings.
 - Google may refuse sign-in inside a homemade browser.
 - The memory number counts Peak and its awake pages. That number, and allowing ads on one site, use WebKit features that Apple doesn't document.
-- Closing Peak stops downloads that are still running.
+- On Windows, closing Peak stops downloads that are still running.
 
 ## Code
 
@@ -222,6 +240,8 @@ If a site looks broken, click the shield to allow ads there, then check that the
 - `src/look.rs`: the design of the tab bar, toolbar and stacks. Run `PEAK_PREVIEW=/tmp cargo test` to save pictures of it.
 - `src/theme.rs`: the themes and how things move. `src/start.rs`: the new tab pages.
 - `src/splash.rs`: the loading screens.
+- `src/desk.rs`: the day beside a new tab, the mountain, earlier tabs, downloads. `src/ics.rs`: reads calendars.
+- `src/habits.rs`: guesses what you open next.
 - `src/study.rs`: sums, citations, notes, page search.
 - `src/vault.rs`: encryption of passwords and backups.
 - `src/mac.rs` and `src/mac/extras.rs`: window, tabs, menus and WebKit.

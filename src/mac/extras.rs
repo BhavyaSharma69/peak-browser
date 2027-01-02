@@ -294,6 +294,8 @@ fn commands() -> Vec<(&'static str, &'static str, &'static str, Sel)> {
         ("Bookmarks", "", "⌥⌘B", sel!(showBookmarks:)),
         ("Passwords", "logins", "", sel!(showPasswords:)),
         ("Downloads", "files", "⌥⌘L", sel!(showDownloads:)),
+        ("Time Travel", "earlier tabs yesterday past", "⌥⌘T", sel!(showPast:)),
+        ("Your Mountain", "study time height progress", "", sel!(showMountain:)),
         ("Back Up Now", "save", "", sel!(backUpNow:)),
         ("Take the Tour", "help gestures swipes learn", "", sel!(showTour:)),
         ("Change Your Name", "greeting hello", "", sel!(askName:)),

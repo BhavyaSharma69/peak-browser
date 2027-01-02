@@ -66,6 +66,8 @@ pub enum Spot {
     Speed,
     /// Player alone, or all of YouTube.
     Player,
+    /// Files on their way, or just arrived.
+    Downloads,
     Moon,
     Memory,
     Settings,
@@ -152,6 +154,8 @@ pub struct Look {
     pub key: bool,
     /// On YouTube: whether this is the player alone, or videos open in it.
     pub player: Option<bool>,
+    /// How far the downloads are, from 0 to 1, when there are any.
+    pub downloads: Option<f64>,
     /// The answer to a formula being typed.
     pub answer: Option<String>,
     /// How far the highlight still is from the front tab.
@@ -222,6 +226,8 @@ pub mod icon {
     /// A screen on a stand, with a play mark.
     pub const SCREEN: &str = "M 3.4 2.8 L 12.6 2.8 C 13.6 2.8 14.2 3.4 14.2 4.4 L 14.2 9.6 C 14.2 10.6 13.6 11.2 12.6 11.2 L 3.4 11.2 C 2.4 11.2 1.8 10.6 1.8 9.6 L 1.8 4.4 C 1.8 3.4 2.4 2.8 3.4 2.8 Z M 5.2 13.8 L 10.8 13.8 M 6.8 5 L 10 7 L 6.8 9 Z";
     pub const KEY: &str = "M 13.2 5.5 C 13.2 7 12 8.2 10.5 8.2 C 9 8.2 7.8 7 7.8 5.5 C 7.8 4 9 2.8 10.5 2.8 C 12 2.8 13.2 4 13.2 5.5 Z M 8.6 7.4 L 2.8 13.2 M 5.2 10.8 L 7 12.6 M 2.8 13.2 L 4.4 14.8";
+    /// An arrow into a tray.
+    pub const DOWNLOAD: &str = "M 8 2.5 L 8 9.6 M 4.8 6.6 L 8 9.8 L 11.2 6.6 M 3 12.6 L 13 12.6";
     pub const CLOCK: &str = "M 8 2.5 C 11 2.5 13.5 5 13.5 8 C 13.5 11 11 13.5 8 13.5 C 5 13.5 2.5 11 2.5 8 C 2.5 5 5 2.5 8 2.5 Z M 8 5 L 8 8.2 L 10.3 9.5";
     pub const TAB: &str = "M 2.5 5 C 2.5 4 3 3.5 4 3.5 L 12 3.5 C 13 3.5 13.5 4 13.5 5 L 13.5 11 C 13.5 12 13 12.5 12 12.5 L 4 12.5 C 3 12.5 2.5 12 2.5 11 Z M 2.5 6.3 L 13.5 6.3";
     pub const BOLT: &str = "M 9 1.8 L 3.5 9 L 7.6 9 L 7 14.2 L 12.5 7 L 8.4 7 Z";
@@ -512,6 +518,15 @@ pub fn scene(look: &Look) -> Scene {
         color: solid(c.dim),
     });
     spots.push((chip, Spot::Memory));
+    if let Some(part) = look.downloads {
+        r -= 36.0;
+        let at = bx(r, top, size, size);
+        button(&mut s, &mut spots, at, Spot::Downloads, icon::DOWNLOAD, false, if part >= 1.0 { solid(c.accent) } else { ink }, true);
+        if part < 1.0 {
+            s.push(Shape::Fill { at: bx(at.x + 5.0, at.y + 26.0, 20.0, 3.0), r: 1.5, color: c.line });
+            s.push(Shape::Fill { at: bx(at.x + 5.0, at.y + 26.0, (20.0 * part).max(3.0), 3.0), r: 1.5, color: solid(c.accent) });
+        }
+    }
     if let Some(on) = look.player {
         r -= 36.0;
         let at = bx(r, top, size, size);
@@ -972,6 +987,8 @@ pub fn tip(spot: Spot, look: &Look) -> String {
         Spot::Speed => "Video speed. Click to change",
         Spot::Player if look.player == Some(true) => "Player only. Click for full YouTube (⇧⌘Y)",
         Spot::Player => "Full YouTube. Click for the player only (⇧⌘Y)",
+        Spot::Downloads if look.downloads.is_some_and(|p| p < 1.0) => "Downloading. Click to see how far it is (⌥⌘L)",
+        Spot::Downloads => "Your download is here (⌥⌘L)",
         Spot::Moon if look.dark_sites => "Dark websites are on (⇧⌘D)",
         Spot::Moon => "Make all websites dark (⇧⌘D)",
         Spot::Memory => "Memory used by Peak and its open pages.\nClick to put other tabs to sleep.",
