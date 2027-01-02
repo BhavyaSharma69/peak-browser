@@ -79,6 +79,12 @@ pub struct Settings {
     pub mountain: bool,
     /// Remember which tabs were open.
     pub past: bool,
+    /// Birds on a new tab, other ones in each theme.
+    pub birds: bool,
+    /// The cat: 0 nowhere, 1 on a new tab, 2 everywhere.
+    pub cat: u8,
+    /// Keys instead of a mouse. Only in the Brainfuck theme.
+    pub keys: bool,
     /// Battery saver starts at this charge. 0 is never.
     pub saver: u32,
     pub save_logins: bool,
@@ -144,6 +150,9 @@ impl Default for Settings {
             town: None,
             mountain: true,
             past: true,
+            birds: true,
+            cat: 2,
+            keys: false,
             saver: 20,
             save_logins: true,
             backup_path: String::new(),
@@ -1782,6 +1791,7 @@ mod tests {
                 articles: vec![crate::study::Article { title: "<script>".into(), url: "javascript:alert(1)\"<script>".into(), ..Default::default() }], ..Default::default() };
             for u in [START, HISTORY, BOOKMARKS, SETTINGS, PASSWORDS, NOTES, READING] {
                 let h = page(u, &Settings::default(), &f).unwrap();
+                let h = h.replacen("<script nonce=", "", usize::from(u == START)); // the birds
                 assert!(!h.contains("<script") && !h.contains("javascript:") && !h.contains("<b>\""), "{u}");
             }
         }

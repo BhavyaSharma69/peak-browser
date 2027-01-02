@@ -8,7 +8,7 @@ jobs:
   build:
     runs-on: windows-latest
     continue-on-error: true # the results say what went wrong, so no mail is needed
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       RUSTFLAGS: -C target-feature=+crt-static
     steps:
@@ -69,6 +69,14 @@ jobs:
           $p = Start-Process ..\target\release\peak.exe -PassThru
           if (-not $p.WaitForExit(300000)) { "timed out" | Add-Content log-sixth.txt; $p.Kill() }
           "exit code $($p.ExitCode)" | Add-Content log-sixth.txt
+          # Ship, cat, birds and keys.
+          $six = $env:PEAK_DIR; $env:PEAK_DIR = "$env:RUNNER_TEMP\peakseven"; New-Item -ItemType Directory -Force $env:PEAK_DIR | Out-Null
+          '{"name":"Tester","toured":true,"seen":2,"city":""}' | Set-Content "$env:PEAK_DIR\settings.json"
+          $env:PEAK_DRIVE = "$pwd\..\wintest\seventh.txt"; $env:PEAK_LOG = "$pwd\log-seventh.txt"
+          $p = Start-Process ..\target\release\peak.exe -PassThru
+          if (-not $p.WaitForExit(200000)) { "timed out" | Add-Content log-seventh.txt; $p.Kill() }
+          "exit code $($p.ExitCode)" | Add-Content log-seventh.txt
+          $env:PEAK_DIR = $six
           Get-ChildItem "$env:USERPROFILE\Downloads" | Format-Table Name,Length | Out-File -Encoding utf8 downs.txt
           Get-Content "$env:PEAK_DIR\downloads.json" | Out-File -Append -Encoding utf8 downs.txt
           Get-Content "$env:PEAK_DIR\past\*" | Out-File -Append -Encoding utf8 downs.txt

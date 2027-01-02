@@ -1,0 +1,113 @@
+size 1240 760
+front
+wait 4000
+js [document.documentElement.children.length,typeof peakBlast,typeof peakCatAway]
+move 600 400
+wait 700
+move 640 420
+wait 700
+move 700 400
+wait 800
+shot 100-birds
+open http://127.0.0.1:8123/fun.html
+wait 2500
+js [document.documentElement.children.length,typeof peakBlast,typeof peakCatAway]
+shot 101-cat
+act Shoot this page apart
+wait 400
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+key space
+key up
+wait 90
+shot 102-ship
+js [document.body.innerText.length,[...document.querySelectorAll('[style*=visibility]')].length]
+key esc
+wait 400
+js [document.body.innerText,[...document.querySelectorAll('[style*=visibility]')].length]
+type f
+wait 400
+shot 103-nokeys
+set theme-3
+wait 1500
+set keys
+wait 500
+open http://127.0.0.1:8123/fun.html
+wait 2500
+type f
+wait 500
+shot 104-letters
+type j
+wait 600
+js window.hits
+type ?
+wait 400
+shot 105-help
+type q
+wait 300
+type t
+wait 1500
+state
+type x
+wait 1200
+state
+set cat-0
+wait 800
+open http://127.0.0.1:8123/fun.html
+wait 2000
+js [document.documentElement.children.length,typeof peakBlast,typeof peakCatAway]
+open peak://settings
+wait 1500
+js document.querySelector('#day').scrollIntoView()
+wait 400
+shot 106-settings
+set birds
+wait 700
+key ctrl+t
+wait 1500
+js document.querySelector('#birds')
+set theme-1
+wait 1500
+set birds
+wait 800
+js location.reload()
+wait 1200
+shot 107-pigeons
+quit

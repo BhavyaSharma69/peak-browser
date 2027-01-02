@@ -43,6 +43,36 @@ pub fn set_change(c: Option<(Theme, bool, f64)>) {
     CHANGE.with(|n| n.set(c));
 }
 /// No animations, in the app and on its own pages.
+/// The birds on a new tab.
+pub fn birds() -> &'static str {
+    match now() {
+        Standard => "chough",
+        Basic => "pigeon",
+        Antique => "swallow",
+        Brainfuck => "ascii",
+        Chill => "gull",
+        Cool => "parrot",
+        Blueprint => "crane",
+        Cockpit => "goose",
+        Blackboard => "chalk",
+    }
+}
+
+/// The coat of the cat.
+pub fn coat() -> &'static str {
+    match now() {
+        Standard => "grey",
+        Basic => "black",
+        Antique => "ginger",
+        Brainfuck => "hacker",
+        Chill => "lilac",
+        Cool => "calico",
+        Blueprint => "blue",
+        Cockpit => "cream",
+        Blackboard => "chalk",
+    }
+}
+
 pub fn still() -> bool {
     STILL.with(Cell::get) || now() == Basic
 }

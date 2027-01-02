@@ -7,7 +7,7 @@ use windows::core::HSTRING;
 use windows::Win32::UI::Shell::ShellExecuteW;
 
 /// Everything the menus offer: its name, its key with Ctrl+Shift, and its key with Ctrl+Alt.
-const ACTIONS: [(&str, Option<char>, Option<char>); 32] = [
+const ACTIONS: [(&str, Option<char>, Option<char>); 33] = [
     ("New tab", None, None),
     ("New private tab", Some('N'), None),
     ("Reopen closed tab", Some('T'), None),
@@ -39,6 +39,7 @@ const ACTIONS: [(&str, Option<char>, Option<char>); 32] = [
     ("Keep this site light", None, None),
     ("Show hidden parts again", None, None),
     ("Climb, an offline game", None, None),
+    ("Shoot this page apart", Some('K'), None),
     ("Take the tour", None, None),
 ];
 
@@ -48,7 +49,7 @@ const MAIN_MENU: &[&str] = &[
     "Highlight selected text", "Save article for offline", "Print", "",
     "Player or full YouTube", "Play next in queue", "",
     "Put other tabs to sleep", "Close other tabs", "",
-    "Take the tour", "Climb, an offline game", "Settings",
+    "Take the tour", "Climb, an offline game", "Shoot this page apart", "Settings",
 ];
 const SITE_MENU: &[&str] = &[
     "Allow ads on this site", "Keep this site light", "",
@@ -287,6 +288,10 @@ impl App {
             "Notes" => self.open_tab(core::NOTES, false),
             "Reading list" => self.open_tab(core::READING, false),
             "Settings" => self.open_tab(core::SETTINGS, false),
+            "Shoot this page apart" => {
+                self.focus_page();
+                self.eval(id, "globalThis.peakBlast&&peakBlast()");
+            }
             "Climb, an offline game" => self.open_tab(core::CLIMB, private),
             "Take the tour" => {
                 self.change(|s| s.toured = true);
@@ -463,6 +468,7 @@ impl App {
                     desk::Then::Down(what, n) => self.download_button(id, &what, n),
                     _ => {}
                 }
+                self.fun_changed();
                 if let Some(w) = self.web(id) {
                     let _ = unsafe { w.view.Reload() };
                 }

@@ -147,6 +147,7 @@ impl App {
         let now = clock();
         if old != Some(t) {
             self.make_font();
+            self.fun_changed();
             if let Some(old) = old {
                 self.st(|s| s.before = old);
                 self.motion.start(Move::Theme, now);

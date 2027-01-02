@@ -1058,6 +1058,24 @@ define_class!(
                 }
                 return;
             }
+            if let Some(key) = body.strip_prefix("keys|") {
+                if self.is_active(&web) && self.st(|s| s.settings.keys) {
+                    let later = |s: Sel| unsafe { self.performSelector_withObject_afterDelay(s, None, 0.0) };
+                    match key {
+                        "new" => later(sel!(newTab:)),
+                        "close" => later(sel!(closeTab:)),
+                        "left" => later(sel!(prevTab:)),
+                        "right" => later(sel!(nextTab:)),
+                        "find" => later(sel!(showFind:)),
+                        _ => {
+                            if let Some(url) = key.strip_prefix("behind|").filter(|u| core::is_web(u)) {
+                                self.open_under(&web, url, true);
+                            }
+                        }
+                    }
+                }
+                return;
+            }
             if self.extra_message(&web, m, &body) {
                 return;
             }
@@ -1574,6 +1592,13 @@ define_class!(
                 self.focus_page();
                 self.eval(&w, "globalThis.peakZap&&peakZap()", None);
                 self.say("Click the part to hide. Esc cancels");
+            }
+        }
+        #[unsafe(method(blastPage:))]
+        fn blastPage(&self, _s: Option<&AnyObject>) {
+            if let Some(w) = self.active_web() {
+                self.focus_page();
+                self.eval(&w, "globalThis.peakBlast&&peakBlast()", None);
             }
         }
         #[unsafe(method(unzapSite:))]
@@ -3379,6 +3404,8 @@ impl Delegate {
         if video {
             list.push((include_str!("../assets/youtube.js").into(), false, true));
         }
+        let fun = self.st(|s| s.desk.fun(&s.settings, local_time()));
+        list.extend(fun.into_iter().map(|f| (f, true, false)));
         // Giving them to every page again is work, so only if something is new.
         if self.st(|s| s.scripts == list) {
             return;
@@ -4167,6 +4194,15 @@ impl Delegate {
         m
     }
 
+    /// The cat or the keyboard mode was switched, or the theme is another one.
+    fn fun_changed(&self) {
+        self.install_scripts();
+        if self.st(|s| s.settings.cat < 2) {
+            let webs: Vec<_> = self.st(|s| s.tabs.iter().filter(|t| core::is_web(&t.url)).filter_map(|t| t.web.clone()).collect());
+            webs.iter().for_each(|w| self.eval(w, "globalThis.peakCatAway&&peakCatAway()", None));
+        }
+    }
+
     /// A control on the settings page was clicked.
     fn setting(&self, web: &WKWebView, name: &str) {
         match self.st(|s| s.desk.press(name, &mut s.settings)) {
@@ -4191,6 +4227,7 @@ impl Delegate {
                     desk::Then::Down(what, id) => self.download_button(&what, id),
                     _ => {}
                 }
+                self.fun_changed();
                 unsafe { web.reload() };
                 return;
             }
@@ -4639,6 +4676,7 @@ impl Delegate {
         add(&m, "Take the Tour", sel!(showTour:), "", C, 0);
         add(&m, "Change Your Name…", sel!(askName:), "", C, 0);
         add(&m, "Climb, an Offline Game", sel!(playClimb:), "", C, 0);
+        add(&m, "Shoot This Page Apart", sel!(blastPage:), "k", cs, 0);
         add(&m, "Browser Speed Test", sel!(speedTest:), "", C, 0);
         line(&m);
         let s = sub(&m, "Ad Block List");

@@ -137,16 +137,20 @@ pub fn page(s: &Settings, f: &Facts) -> String {
     let sides = f.desk.filter(|_| s.day).map_or(String::new(), |d| {
         format!("<aside class=\"side l\" id=dayl>{}</aside><aside class=\"side r\" id=dayr aria-label=Calendar>{}</aside>", d.left(s, f.local), d.right(s, f.local))
     });
+    // The only script on a new tab. The page says which one may run.
+    let (bird, pass) = (theme::birds(), core::mark(&format!("{}{:?}", core::now(), std::time::Instant::now())));
+    let fly = s.birds && (!theme::still() || bird == "pigeon");
+    let (canvas, script) = if fly { ("<canvas id=birds aria-hidden=true></canvas>", format!("<script nonce={pass}>{}</script>", core::slim(include_str!("../assets/birds.js")))) } else { ("", String::new()) };
     let hint = if p.hint.is_empty() { format!("Search {who}") } else { p.hint };
     let body = format!(
-        "{}<main><h1>{}</h1>{}<form action=\"{action}\">\
+        "{}{canvas}<main><h1>{}</h1>{}<form action=\"{action}\">\
          <svg viewBox=\"0 0 16 16\"><path d=\"M11 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M10 10l3.2 3.2\"/></svg>\
          <input name=q autocomplete=off aria-label=\"Search {who}\" placeholder=\"{hint}\"></form>{next}{tiles}{}</main>{sides}\
          <div class=foot><span>Using {}{sleeping}</span><a href=\"{}\">History</a><a href=\"{}\">Bookmarks</a><a href=\"{}\">Settings</a></div>",
         p.art, p.hello, p.above, p.below, core::megabytes(f.memory), core::HISTORY, core::BOOKMARKS, core::SETTINGS
-    );
-    let class = format!("start{}{}\" style=\"{}", if sides.is_empty() { "" } else { " day" }, if p.dark { " dark" } else { "" }, p.style);
-    core::shell("New Tab", &class, "form-action https:", &body)
+    ) + &script;
+    let class = format!("start{}{}\" data-birds=\"{bird}\" style=\"{}", if sides.is_empty() { "" } else { " day" }, if p.dark { " dark" } else { "" }, p.style);
+    core::shell("New Tab", &class, &format!("form-action https:; script-src {}", if fly { format!("'nonce-{pass}'") } else { "'none'".into() }), &body)
 }
 
 fn greet(hello: &str, first: &str) -> String {
@@ -420,7 +424,11 @@ pub fn chooser(s: &Settings, dark: bool) -> String {
          <div class=row><div><b>Animations</b><small>Also off while the battery saver is on, or if macOS is set to reduce motion. Basic never moves.</small></div><a class=\"sw{}\" href=\"peak://set/motion\" role=switch aria-checked={} aria-label=Animations></a></div>\
          <div class=row><div><b>Jokes in the Cool theme</b><small>One per line. Swap them when they get old.</small></div><a class=btn href=\"peak://set/jokes\">Edit…</a></div></div>",
         if s.motion { " on" } else { "" }, s.motion
-    )
+    ) + &if s.theme == Theme::Brainfuck as u8 || s.theme_night == Some(Theme::Brainfuck as u8) {
+        format!("<div class=card style=\"margin-top:10px\"><div class=row><div><b>Keyboard mode</b><small>Only while the Brainfuck theme is on. Press f and every link gets letters: type them to click it. j and k scroll, ? shows the rest. YouTube, Gmail and a few others keep their own keys.</small></div><a class=\"sw{}\" href=\"peak://set/keys\" role=switch aria-checked={} aria-label=\"Keyboard mode\"></a></div></div>", if s.keys { " on" } else { "" }, s.keys)
+    } else {
+        String::new()
+    }
 }
 
 #[cfg(test)]
@@ -446,8 +454,9 @@ mod tests {
             theme::set(t);
             // The website is always dark, and it's always late there.
             let dark = true;
-            let f = Facts { dark, hour: 22, memory: 196_000_000, asleep: 3, tabs: 7, battery: Some((64, true)), local: 1_798_800_000, bookmarks: &pages, ..Default::default() };
-            let mut html = page(&Settings { backup_path: "x".into(), ..Default::default() }, &f);
+            let day = crate::desk::sample(1_798_927_680);
+            let f = Facts { desk: Some(&day), dark, hour: 22, memory: 196_000_000, asleep: 3, tabs: 7, battery: Some((64, true)), local: 1_798_927_680, bookmarks: &pages, ..Default::default() };
+            let mut html = page(&Settings { backup_path: "x".into(), birds: false, city: "x".into(), ..Default::default() }, &f);
             // The real icons come from the browser. Here the letters stay.
             while let Some(i) = html.find("<img ") {
                 let end = i + html[i..].find('>').unwrap() + 1;
@@ -472,7 +481,9 @@ mod tests {
             for dark in [true, false] {
                 let f = Facts { dark, name: "<script>x".into(), jokes: "<script>hi\n# no\n".into(), hour: 23, ..Default::default() };
                 let h = page(&Settings::default(), &f);
-                assert!(!h.contains("<script"), "{t:?}");
+                assert!(!h.contains("<script>") && h.matches("<script").count() == usize::from(t != Theme::Basic || h.contains("pigeon")), "{t:?}");
+                let none = page(&Settings { birds: false, ..Default::default() }, &f);
+                assert!(!none.contains("<script") && none.contains("script-src 'none'"));
                 assert!(h.contains("name=q") && h.contains("class=foot"));
                 assert!(!h.to_lowercase().contains("<audio"));
             }

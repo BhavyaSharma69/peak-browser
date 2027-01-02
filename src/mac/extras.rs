@@ -299,6 +299,7 @@ fn commands() -> Vec<(&'static str, &'static str, &'static str, Sel)> {
         ("Back Up Now", "save", "", sel!(backUpNow:)),
         ("Take the Tour", "help gestures swipes learn", "", sel!(showTour:)),
         ("Change Your Name", "greeting hello", "", sel!(askName:)),
+        ("Shoot This Page Apart", "destroy wreck ship space game blast", "⇧⌘K", sel!(blastPage:)),
         ("Climb, an Offline Game", "play goat", "", sel!(playClimb:)),
         ("Browser Speed Test", "benchmark", "", sel!(speedTest:)),
         ("Clear Browsing Data", "cookies history delete", "", sel!(clearData:)),
@@ -1263,6 +1264,7 @@ impl Delegate {
             for (field, size) in [(&**ui.address, 13.0), (&*ui.find_field, 13.0), (&*ui.command_field, 17.0)] {
                 field.setFont(Some(&font(size, false)));
             }
+            self.fun_changed();
             if let Some(old) = old {
                 self.st(|s| s.extra.before = old);
                 motion.start(Move::Theme, now);

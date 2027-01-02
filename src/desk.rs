@@ -906,6 +906,22 @@ impl Desk {
         ))
     }
 
+    /// Scripts for every page that are only there for fun, or for keys.
+    pub fn fun(&self, s: &Settings, local: u64) -> Vec<String> {
+        use crate::theme::{self, Theme};
+        let mut list = vec![include_str!("../assets/blast.js").to_string()];
+        if s.cat > 0 {
+            let m = self.mountain.metres(local / DAY);
+            let hat = if self.mountain.peaks > 0 || m >= 7900.0 { 3 } else if m >= 5364.0 { 2 } else { u8::from(m >= 2000.0) };
+            let cfg = format!("{{where:{},coat:'{}',hat:{},still:{}}}", s.cat, theme::coat(), if s.mountain { hat } else { 0 }, theme::still() && theme::now() != Theme::Basic);
+            list.push(include_str!("../assets/cat.js").replacen("PEAK_CAT", &cfg, 1));
+        }
+        if s.keys && theme::now() == Theme::Brainfuck {
+            list.push(include_str!("../assets/keys.js").replacen("PEAK_KEYS", "true", 1));
+        }
+        list
+    }
+
     /// The part of the settings page about a new tab.
     pub fn settings(&self, s: &Settings) -> String {
         let switch = |name: &str, about: &str, key: &str, on: bool| format!("<div class=row><div><b>{name}</b><small>{about}</small></div><a class=\"sw{}\" href=\"peak://set/{key}\" role=switch aria-checked={on} aria-label=\"{name}\"></a></div>", if on { " on" } else { "" });
@@ -925,9 +941,11 @@ impl Desk {
             }, |t| escape(t));
             list += &format!("<div class=row><a class=dot style=\"background:#{:06x}\" href=\"peak://set/calcolor-{}\" title=\"Another colour\" aria-label=\"Another colour for {}\"></a><div class=grow><b>{}</b><small>{state}</small></div><a class=btn href=\"peak://set/caldel-{}\">Remove</a></div>", COLORS[c.color % COLORS.len()], c.id, escape(name), escape(name), c.id);
         }
+        let cat: String = [("Off", 0), ("New tab", 1), ("Everywhere", 2)].iter().map(|(n, v)| format!("<a class=\"{}\" href=\"peak://set/cat-{v}\">{n}</a>", if s.cat == *v { "on" } else { "" })).collect();
+        let fun = format!("{}<div class=row><div><b>The cat</b><small>Walks along the bottom of the page, and sleeps when you're away. Click to pet it, drag to pick it up. It gets warmer clothes as your mountain grows.</small></div><div class=pick>{cat}</div></div>", switch("Birds", "On a new tab, and they follow your mouse. Every theme has its own.", "birds", s.birds));
         format!(
             "<h2 id=day>New tab</h2>{note}<div class=card>{}{}{}\
-             <div class=row><div class=grow><b>Weather for</b><small>{place}</small></div><form class=ask action=\"peak://set/city\"><input name=q value=\"{}\" placeholder=\"Town\" autocomplete=off aria-label=\"Your town\"><button class=btn>Save</button></form></div>{}{}</div>\
+             <div class=row><div class=grow><b>Weather for</b><small>{place}</small></div><form class=ask action=\"peak://set/city\"><input name=q value=\"{}\" placeholder=\"Town\" autocomplete=off aria-label=\"Your town\"><button class=btn>Save</button></form></div>{}{}{fun}</div>\
              <h2>Calendars</h2><div class=card>{list}<div class=row><div class=grow><b>Add a calendar</b><small>Paste its secret address. Do this once for each account, and each gets its own colour.</small><form class=\"ask wide\" action=\"peak://set/caladd\"><input name=q placeholder=\"https://calendar.google.com/calendar/ical/…/basic.ics\" autocomplete=off spellcheck=false aria-label=\"Secret address of a calendar\"><button class=btn>Add</button></form></div></div></div>\
              <details class=how><summary>Where do I find the secret address?</summary><ol><li>Open <a href=\"https://calendar.google.com/calendar/u/0/r/settings\">Google Calendar's settings</a> on a computer. For your second account, <a href=\"https://calendar.google.com/calendar/u/1/r/settings\">use this one</a>, and <a href=\"https://calendar.google.com/calendar/u/2/r/settings\">this one</a> for a third.</li><li>On the left, under “Settings for my calendars”, click your calendar.</li><li>Scroll down to “Secret address in iCal format” and copy it.</li><li>Paste it above.</li></ol><p>Peak can only read with it. Anyone who has the address can read that calendar too, so don't share it. “Reset” on the same page makes the old one useless. If you don't see the secret address, your college or company has turned it off.</p></details>",
             switch("Clock, weather and calendar", "On the sides of a new tab.", "day", s.day),
@@ -958,6 +976,9 @@ impl Desk {
                     self.past = Past::default();
                 }
             }
+            "birds" => s.birds = !s.birds,
+            "cat" => s.cat = n.min(2) as u8,
+            "keys" => s.keys = !s.keys,
             "clock24" => s.clock24 = n == 1,
             "fahrenheit" => s.fahrenheit = n == 1,
             "city" => {
@@ -1096,7 +1117,7 @@ pub fn page(name: &str, s: &Settings, f: &core::Facts, class: &str) -> Option<St
 /// A made-up day, for pictures and tests. It is Saturday 2 January 2027.
 #[cfg(test)]
 pub fn sample(local: u64) -> Desk {
-    let mut d = Desk { kept: Kept { weather: Some(Weather { place: "Pilani".into(), temp: 11.4, feels: 8.9, code: 45, day: false, high: 19.0, low: 5.0, rain: Some(0.0) }), weather_at: core::now(), ..Default::default() }, ..Default::default() };
+    let mut d = Desk { kept: Kept { weather: Some(Weather { place: "Base camp".into(), temp: 11.4, feels: 8.9, code: 45, day: false, high: 19.0, low: 5.0, rain: Some(0.0) }), weather_at: core::now(), ..Default::default() }, ..Default::default() };
     for (i, n) in ["sam@college.edu", "sam@gmail.com", "Club"].iter().enumerate() {
         d.calendars.push(Calendar { id: i as u64 + 1, name: n.to_string(), url: format!("https://a.com/{i}.ics"), color: i });
     }
@@ -1145,7 +1166,7 @@ mod tests {
     fn a_new_tab_shows_the_day() {
         let (d, s) = (sample(NOW), Settings { city: "Pilani".into(), ..Default::default() });
         let l = d.left(&s, NOW);
-        for part in ["10:08<small>pm", "<b>Saturday</b>2 January", "11° Fog", "feels 9°", "3,283 m", "+163 m today"] {
+        for part in ["10:08<small>pm", "<b>Saturday</b>2 January", "Base camp", "11° Fog", "feels 9°", "3,283 m", "+163 m today"] {
             assert!(l.contains(part), "{part} in {l}");
         }
         assert!(!l.contains("rain"));

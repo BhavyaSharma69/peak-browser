@@ -634,6 +634,7 @@ impl App {
         add("addEventListener('auxclick',e=>{if(e.button===1)webkit.messageHandlers.peak.postMessage('behind')},true)");
         js.push_str("})();");
         let mut out = vec![js];
+        out.extend(self.st(|s| s.desk.fun(&s.settings, local_time())).iter().map(|f| format!("(()=>{{if(window.top!==window.self||!window.chrome?.webview)return;const out=window.chrome.webview;const webkit={{messageHandlers:{{peak:{{postMessage:m=>out.postMessage(m)}}}}}};\n{}}})();", core::slim(f))));
         if s.refuse_cookies {
             out.push(core::slim(include_str!("../../assets/cookies.js")));
         }
@@ -685,6 +686,19 @@ impl App {
                     t.dirty = rest == "1";
                 }
             }),
+            "keys" if active && self.st(|s| s.settings.keys) => match rest {
+                "new" => self.later(|a| a.act("New tab")),
+                "close" => self.later(|a| a.close(a.st(|s| s.active))),
+                "left" => self.later(|a| a.step(-1)),
+                "right" => self.later(|a| a.step(1)),
+                "find" => self.find(id),
+                _ => {
+                    if let Some(url) = rest.strip_prefix("behind|").filter(|u| core::is_web(u)) {
+                        let url = url.to_string();
+                        self.later(move |a| a.open_under(id, &url, true));
+                    }
+                }
+            },
             "near" if !private => self.connect_early(rest, true),
             "ready" => self.st(|s| {
                 let here = core::site(&url).unwrap_or_default();
@@ -1038,6 +1052,26 @@ impl App {
         std::thread::spawn(move || {
             let _ = std::net::ToSocketAddrs::to_socket_addrs(&(host.as_str(), 443));
         });
+    }
+
+    /// Opens the find box of WebView2, which has no other way in than Ctrl+F.
+    fn find(&self, _id: u64) {
+        unsafe {
+            let key = |k: VIRTUAL_KEY, up: bool| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: k, dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() }, ..Default::default() } } };
+            let f = VIRTUAL_KEY(b'F'.into());
+            SendInput(&[key(VK_CONTROL, false), key(f, false), key(f, true), key(VK_CONTROL, true)], size_of::<INPUT>() as i32);
+        }
+    }
+
+    /// The cat or the keyboard mode was switched, or the theme is another one.
+    pub(super) fn fun_changed(&self) {
+        self.scripts_changed();
+        if self.st(|s| s.settings.cat < 2) {
+            let ids: Vec<u64> = self.st(|s| s.tabs.iter().filter(|t| t.web.is_some() && core::is_web(&t.url)).map(|t| t.id).collect());
+            for id in ids {
+                self.eval(id, "globalThis.peakCatAway&&peakCatAway()");
+            }
+        }
     }
 
     /// Reads the downloaded block lists, and gets new ones once a week.
