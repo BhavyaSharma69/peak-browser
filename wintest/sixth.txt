@@ -1,0 +1,81 @@
+size 1240 760
+front
+wait 9000
+js document.querySelector('#dayl').innerText
+js document.querySelector('#dayr').innerText
+shot 90-day
+open peak://settings
+wait 2000
+js document.querySelector('#day').scrollIntoView()
+js document.querySelector('form[action*=caladd] input').value='https://calendar.google.com/calendar/u/0/r'
+on form[action*=caladd] button
+wait 2000
+js document.querySelector('.warn')?.innerText
+js document.querySelector('form[action*=caladd] input').value='https://calendar.google.com/calendar/ical/en.usa%23holiday%40group.v.calendar.google.com/public/basic.ics'
+on form[action*=caladd] button
+wait 8000
+js [...document.querySelectorAll('.dot')].map(e=>e.parentElement.innerText)
+js document.querySelector('#day').scrollIntoView()
+wait 300
+shot 91-settings
+key ctrl+w
+wait 1200
+js document.querySelector('#dayr').innerText
+shot 92-two
+open http://127.0.0.1:8124/big.pdf
+wait 3000
+open peak://downloads
+wait 1500
+js document.querySelector('#downs').innerText
+shot 93-down
+wait 1500
+js document.querySelector('#downs').innerText
+on a[href*=dl-pause]
+wait 1500
+js document.querySelector('#downs').innerText
+wait 2500
+js document.querySelector('#downs').innerText
+on a[href*=dl-resume]
+wait 9000
+js document.querySelector('#downs').innerText
+js document.querySelector('a[href*=dl-show]')!==null
+open http://127.0.0.1:8124/closed.zip
+wait 2000
+key ctrl+w
+wait 1500
+open peak://downloads
+wait 10000
+js document.querySelector('#downs').innerText
+open http://127.0.0.1:8124/gone.zip
+wait 2000
+open peak://downloads
+wait 1000
+on a[href*=dl-stop]
+wait 1500
+js document.querySelector('#downs').innerText
+state
+open https://arxiv.org/
+wait 9000
+open peak://mountain
+wait 1500
+js document.querySelector('main').innerText.slice(0,900)
+shot 94-mountain
+on a[href*='kind2-arxiv']
+wait 1500
+js document.querySelector('main').innerText.slice(0,160)
+open peak://time-travel
+wait 1500
+js [document.querySelector('.when').innerText,document.querySelector('.many').innerText,[...document.querySelectorAll('.many-days a')].map(e=>e.innerText)]
+on .many-days a:last-child
+wait 1500
+js (r=>{r.value=900;r.dispatchEvent(new Event('input'));return [document.querySelector('.when').innerText,document.querySelector('.many').innerText,document.querySelector('#all').href]})(document.querySelector('#at'))
+wait 300
+shot 95-past
+on #all
+wait 2000
+state
+shot 96-back
+js location.href='peak://set/travel-5'
+wait 600
+state
+quit

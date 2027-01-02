@@ -126,6 +126,7 @@ impl App {
                 dark_sites: s.settings.dark,
                 speed: (speed != 1.0 || now.is_some_and(|t| t.playing)).then(|| format!("{speed}×")),
                 memory: core::megabytes(s.memory),
+                downloads: s.desk.arrow(),
                 editing,
                 answer: s.answer.clone(),
                 player: if core::is_player(url) {

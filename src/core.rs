@@ -9,6 +9,9 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const START: &str = "peak://start";
+pub const DOWNLOADS: &str = "peak://downloads";
+pub const PAST: &str = "peak://time-travel";
+pub const MOUNTAIN: &str = "peak://mountain";
 pub const HISTORY: &str = "peak://history";
 pub const BOOKMARKS: &str = "peak://bookmarks";
 pub const CLIMB: &str = "peak://climb";
@@ -65,6 +68,17 @@ pub struct Settings {
     pub heavy: bool,
     /// Tabs sleep sooner when memory runs short.
     pub eager: bool,
+    /// Clock, weather and calendar beside a new tab.
+    pub day: bool,
+    pub clock24: bool,
+    pub fahrenheit: bool,
+    /// The town as you typed it, and as the weather service knows it.
+    pub city: String,
+    pub town: Option<crate::desk::Town>,
+    /// A mountain that grows while you study.
+    pub mountain: bool,
+    /// Remember which tabs were open.
+    pub past: bool,
     /// Battery saver starts at this charge. 0 is never.
     pub saver: u32,
     pub save_logins: bool,
@@ -123,6 +137,13 @@ impl Default for Settings {
             early: 1,
             heavy: true,
             eager: true,
+            day: true,
+            clock24: false,
+            fahrenheit: false,
+            city: String::new(),
+            town: None,
+            mountain: true,
+            past: true,
             saver: 20,
             save_logins: true,
             backup_path: String::new(),
@@ -1028,7 +1049,7 @@ pub const READING: &str = "peak://reading";
 
 /// Built-in pages whose buttons may do things. Saved articles are not among them.
 pub fn has_controls(url: &str) -> bool {
-    [SETTINGS, PASSWORDS, NOTES, READING, WELCOME].contains(&url.trim_end_matches('/'))
+    [SETTINGS, PASSWORDS, NOTES, READING, WELCOME, DOWNLOADS, PAST, MOUNTAIN].contains(&url.trim_end_matches('/'))
 }
 
 /// Whether a click on this page may do this. The new tab may only forget a guess.
@@ -1085,6 +1106,8 @@ pub struct Facts<'a> {
     pub next: Vec<crate::habits::Guess>,
     /// How many of the last guesses were right.
     pub score: (usize, usize),
+    /// None in a private tab.
+    pub desk: Option<&'a crate::desk::Desk>,
 }
 
 impl Facts<'_> {
@@ -1118,7 +1141,7 @@ pub fn shell(title: &str, class: &str, csp: &str, body: &str) -> String {
     )
 }
 
-fn ago(t: u64) -> String {
+pub fn ago(t: u64) -> String {
     let s = now().saturating_sub(t);
     match s {
         0..=59 => "just now".into(),
@@ -1282,7 +1305,8 @@ fn ridge(seed: f64, base: f64, tall: f64, color: &str) -> String {
     format!("<path fill=\"{color}\" d=\"{d}L1600 900Z\"/>")
 }
 
-pub fn landscape(s: &Sky, night: bool) -> String {
+/// `size` is how big the mountain is, from 0 to 1.
+pub fn landscape(s: &Sky, night: bool, size: f64) -> String {
     let mut o = String::from("<svg class=land viewBox=\"0 0 1600 900\" preserveAspectRatio=\"xMidYMax slice\" aria-hidden=true>");
     if night {
         let (mut a, mut b) = (17u32, 91u32);
@@ -1297,10 +1321,11 @@ pub fn landscape(s: &Sky, night: bool) -> String {
     o += &format!("<g class=\"rg rg0\">{}</g>", ridge(0.35, 740.0, 190.0, s.ridges[0]));
     let [lit, shade, snow, dusk] = s.peak;
     o += &format!(
-        "<g transform=\"translate(110 128)\"><g class=rg><path fill=\"{lit}\" d=\"M760 860L905 655L960 612L1010 560L1072 486L1118 420L1150 388L1172 420L1215 500L1262 560L1330 640L1400 730L1500 860Z\"/>\
+        "<g transform=\"translate({:.0} {:.0}) scale({size:.3})\"><g class=rg><path fill=\"{lit}\" d=\"M760 860L905 655L960 612L1010 560L1072 486L1118 420L1150 388L1172 420L1215 500L1262 560L1330 640L1400 730L1500 860Z\"/>\
          <path fill=\"{shade}\" d=\"M1150 388L1172 420L1215 500L1262 560L1330 640L1400 730L1500 860L1180 860L1208 740L1166 640L1186 560L1142 486Z\"/>\
          <path fill=\"{snow}\" d=\"M1150 388L1118 420L1072 486L1046 517L1078 508L1094 540L1124 502L1142 530L1152 500L1142 486Z\"/>\
-         <path fill=\"{dusk}\" d=\"M1150 388L1172 420L1215 500L1232 522L1206 516L1196 548L1172 508L1152 524L1142 486Z\"/></g></g>"
+         <path fill=\"{dusk}\" d=\"M1150 388L1172 420L1215 500L1232 522L1206 516L1196 548L1172 508L1152 524L1142 486Z\"/></g></g>",
+        110.0 + 1130.0 * (1.0 - size), 128.0 + 620.0 * (1.0 - size)
     );
     o += &format!("<g class=\"rg rg1\">{}</g>", ridge(1.15, 800.0, 170.0, s.ridges[1]));
     o += &format!("<g class=\"rg rg2\">{}</g>", ridge(0.62, 860.0, 150.0, s.ridges[2]));
@@ -1346,7 +1371,9 @@ fn settings_page(s: &Settings, f: &Facts) -> String {
         switch("Smart swipes", "Two fingers on the trackpad: on to the next result, post or product, and back to the list. Also to the next page of a list or article.", "swipes", s.swipes),
         switch("Loading screens", "Covers a new site with a small drawing until it is ready, so it doesn't flash.", "splash", s.splash),
         switch("Lite mode", "No images, web fonts or autoplay. Good for slow Wi-Fi.", "lite", s.lite),
-        "</div><h2>Guessing</h2><div class=card>".into(),
+        "</div>".into(),
+        f.desk.map_or(String::new(), |d| d.settings(s)),
+        "<h2>Guessing</h2><div class=card>".into(),
         switch("Guess what I open next", "Learns from the time of day, what you opened before and what you type. It only counts, and nothing leaves this Mac. Banks, sign-in pages and private tabs are left out.", "guess", s.guess),
         pick(if WIN { "Get ready before I click" } else { "Connect before I click" }, if WIN { "When you point at a link, or a guess is very sure, Peak looks up the website's address early. Nothing loads until you click." } else { "When you point at a link, or a guess is very sure, Peak says hello to the website early. Nothing loads until you click." }, "early", s.early.into(),
             &[("Off", 0), ("Sites I open often", 1), ("Any link", 2)]),
@@ -1402,7 +1429,7 @@ fn settings_page(s: &Settings, f: &Facts) -> String {
         format!("</div><p class=empty>Peak {} on macOS WebKit</p></main>", env!("CARGO_PKG_VERSION")),
     ]
     .concat();
-    shell("Settings", if f.dark { "dark" } else { "" }, "", &body)
+    shell("Settings", if f.dark { "dark" } else { "" }, "form-action peak:", &body)
 }
 
 pub fn page(url: &str, s: &Settings, f: &Facts) -> Option<String> {
@@ -1415,6 +1442,7 @@ fn built_in(url: &str, s: &Settings, f: &Facts) -> Option<String> {
     Some(match name {
         "start" => crate::start::page(s, f),
         "settings" => settings_page(s, f),
+        "downloads" | "time-travel" | "mountain" => crate::desk::page(name, s, f, class)?,
         "history" => {
             let q = f.query.trim();
             let low = q.to_lowercase();
@@ -1927,12 +1955,13 @@ mod tests {
         let Ok(dir) = std::env::var("PEAK_PREVIEW") else { return };
         let b = [("https://www.youtube.com/", "YouTube"), ("https://arxiv.org/", "arXiv"), ("https://github.com/", "GitHub"), ("https://www.bits-pilani.ac.in/", "BITS Pilani"),
             ("https://en.wikipedia.org/", "Wikipedia"), ("https://mail.google.com/", "Gmail"), ("https://www.reddit.com/", "Reddit")].map(|(u, t)| Page { time: now() - 4000, ..Page::new(u, t) });
-        let s = Settings { dark: true, backup_path: "/Volumes/USB/Peak Backup.peakbackup".into(), backup_time: now() - 7200, ..Default::default() };
+        let s = Settings { city: "Pilani".into(), town: Some(crate::desk::Town { name: "Pilani, Rajasthan, India".into(), lat: 28.4, lon: 75.6 }), dark: true, backup_path: "/Volumes/USB/Peak Backup.peakbackup".into(), backup_time: now() - 7200, ..Default::default() };
         let notes = [crate::study::Note { id: 1, url: b[1].url.clone(), title: "Maxwell's equations".into(), quote: "The displacement current completes the symmetry".into(), note: "Ask about this in class".into(), ..Default::default() }];
         let article = crate::study::Article { id: 5, url: b[4].url.clone(), title: "Poynting vector".into(), time: now() - 9000, html: "<p>In physics, the Poynting vector represents the directional energy flux of an electromagnetic field.</p><h2>Definition</h2><p>More text here.</p>".into() };
-        for (n, u, hour, dark) in [("pw", PASSWORDS, 9, true), ("no", NOTES, 9, false), ("rl", READING, 9, true), ("ra", "peak://reading/5", 9, true), ("hs", HISTORY, 9, false), ("s0", START, 23, true), ("s1", START, 6, true), ("s2", START, 11, false), ("s3", START, 11, true), ("s4", START, 18, true), ("set", SETTINGS, 9, true), ("setl", SETTINGS, 9, false), ("his", HISTORY, 9, true)] {
+        for (n, u, hour, dark) in [("mt", MOUNTAIN, 9, true), ("mtl", MOUNTAIN, 9, false), ("dn", DOWNLOADS, 9, false), ("tt", PAST, 9, true), ("pw", PASSWORDS, 9, true), ("no", NOTES, 9, false), ("rl", READING, 9, true), ("ra", "peak://reading/5", 9, true), ("hs", HISTORY, 9, false), ("s0", START, 23, true), ("s1", START, 6, true), ("s2", START, 11, false), ("s3", START, 11, true), ("s4", START, 18, true), ("set", SETTINGS, 9, true), ("setl", SETTINGS, 9, false), ("his", HISTORY, 9, true)] {
             let g = |h: &str, n: &str, w: &str| crate::habits::Guess { host: h.into(), url: format!("https://{h}/"), name: n.into(), why: w.into(), sure: 0.6 };
-            let f = Facts { next: vec![g("mail.google.com", "Gmail", "Usually around 9 am"), g("bits-pilani.ac.in", "Bits Pilani", "Often after Gmail"), g("youtube.com", "YouTube", "You open it a lot")], score: (61, 88), hour, dark, name: "Sam Lee".into(), memory: 224_000_000, jokes: String::new(), asleep: 3, tabs: 7, battery: Some((64, true)), local: now() + 19800, bookmarks: &b, history: &b, notes: &notes, articles: vec![article.clone()], logins: vec![(1, "github.com".into(), "sam".into()), (2, "arxiv.org".into(), "me@example.com".into())],
+            let sample = crate::desk::sample(1_798_927_680);
+            let f = Facts { desk: Some(&sample), next: vec![g("mail.google.com", "Gmail", "Usually around 9 am"), g("bits-pilani.ac.in", "Bits Pilani", "Often after Gmail"), g("youtube.com", "YouTube", "You open it a lot")], score: (61, 88), hour, dark, name: "Sam Lee".into(), memory: 224_000_000, jokes: String::new(), asleep: 3, tabs: 7, battery: Some((64, true)), local: 1_798_927_680, bookmarks: &b, history: &b, notes: &notes, articles: vec![article.clone()], logins: vec![(1, "github.com".into(), "sam".into()), (2, "arxiv.org".into(), "me@example.com".into())],
                 query: if n == "hs" { "vector".into() } else { String::new() }, hits: if n == "hs" { vec![(b[4].clone(), "…the Poynting vector represents the directional energy flux…".into())] } else { vec![] } };
             std::fs::write(format!("{dir}/{n}.html"), page(u, &s, &f).unwrap()).unwrap();
             for t in theme::ALL.into_iter().filter(|_| ["s2", "s3", "set", "his"].contains(&n)) {

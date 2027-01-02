@@ -13,6 +13,7 @@ mod page;
 mod view;
 
 use crate::core::{self, Page, Refuse, Session, Settings, TabInfo};
+use crate::desk::{self, Desk, Stage};
 use crate::habits::{self, Habits};
 use crate::look::{self, Scene, Spot};
 use crate::study::Note;
@@ -159,6 +160,7 @@ struct State {
     history: Vec<Page>,
     history_changed: bool,
     habits: Habits,
+    desk: Desk,
     session_saved: u64,
     notes: Vec<Note>,
     tabs: Vec<Tab>,
@@ -254,6 +256,8 @@ struct App {
     queued: Cell<bool>,
     stairs_scene: RefCell<Option<Scene>>,
     top_scene: RefCell<Option<Scene>>,
+    /// Running downloads: their number in the list, and the tab they came from.
+    downs: RefCell<Vec<(u64, u64, ICoreWebView2DownloadOperation)>>,
 }
 
 // ---------------------------------------------------------------- small things
@@ -280,6 +284,30 @@ fn free_memory() -> u32 {
 
 fn hour() -> u32 {
     unsafe { GetLocalTime() }.wHour.into()
+}
+
+/// A time as the clock here shows it then, with summer time taken into account.
+fn local_at(at: i64) -> i64 {
+    use windows::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToFileTime, SystemTimeToTzSpecificLocalTime};
+    const SINCE_1601: i64 = 11_644_473_600;
+    let n = ((at + SINCE_1601).max(0) * 10_000_000) as u64;
+    let (mut utc, mut here, mut out) = (SYSTEMTIME::default(), SYSTEMTIME::default(), FILETIME::default());
+    let ok = unsafe {
+        FileTimeToSystemTime(&FILETIME { dwLowDateTime: n as u32, dwHighDateTime: (n >> 32) as u32 }, &mut utc)
+            .and_then(|_| SystemTimeToTzSpecificLocalTime(None, &utc, &mut here))
+            .and_then(|_| SystemTimeToFileTime(&here, &mut out))
+    };
+    if ok.is_err() {
+        return at;
+    }
+    ((u64::from(out.dwHighDateTime) << 32 | u64::from(out.dwLowDateTime)) / 10_000_000) as i64 - SINCE_1601
+}
+
+/// Seconds since anyone touched the keyboard or mouse.
+fn idle() -> u32 {
+    let mut i = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    let ok = unsafe { GetLastInputInfo(&mut i) }.as_bool();
+    if ok { unsafe { windows::Win32::System::SystemInformation::GetTickCount() }.wrapping_sub(i.dwTime) / 1000 } else { 0 }
 }
 
 /// Seconds since 1970 as if this time zone were the only one.
@@ -476,6 +504,7 @@ impl App {
                 queued: Cell::new(false),
                 stairs_scene: RefCell::default(),
                 top_scene: RefCell::default(),
+                downs: RefCell::default(),
                 dir,
             }));
             APP.with(|a| a.set(Some(app)));
@@ -534,6 +563,7 @@ impl App {
         self.st(|s| {
             (s.settings, s.bookmarks, s.history, s.notes) = (settings, bookmarks, history, notes);
             s.habits = habits;
+            s.desk = Desk::load(&self.dir, local_time());
             s.habits.begin(&s.history, local_time() as i64 - core::now() as i64);
         });
         self.use_lists();
@@ -793,6 +823,7 @@ impl App {
             core::save(&self.file("history.json"), &h);
             core::save(&self.file("habits.json"), &habits);
         }
+        self.st(|s| s.desk.save());
     }
 
     // ---------------------------------------------------------------- sleeping
@@ -817,7 +848,7 @@ impl App {
                 idle: t.used.map_or(u64::MAX / 2, |t| t.elapsed().as_secs()),
                 awake: t.web.is_some(),
                 active: t.id == s.active,
-                protected: t.audible() && !t.muted || t.dirty || t.keep_awake || t.making,
+                protected: t.audible() && !t.muted || t.dirty || t.keep_awake || t.making || self.downs.borrow().iter().any(|d| d.1 == t.id),
             };
             let list: Vec<TabInfo> = s.tabs.iter().map(info).collect();
             let (mut secs, mut live) = (s.settings.sleep_secs, s.settings.live_limit);
@@ -999,6 +1030,10 @@ impl App {
                     return LRESULT(1);
                 }
                 WM_CLOSE | WM_ENDSESSION => {
+                    let on = self.downs.borrow().len();
+                    if m == WM_CLOSE && on > 0 && !self.ask("Close Peak?", &format!("{} still on the way. Closing Peak stops {}.", if on == 1 { "A download is".into() } else { format!("{on} downloads are") }, if on == 1 { "it" } else { "them" })) {
+                        return LRESULT(0);
+                    }
                     self.save_all();
                     self.st(|s| s.ready = false);
                     let webs: Vec<_> = self.st(|s| s.tabs.iter_mut().filter_map(|t| t.web.take()).collect());
@@ -1099,6 +1134,7 @@ impl App {
                 self.play_next(id);
             }
         }
+        self.desk_tick(n);
         if n % 4 == 1 && !unsafe { IsIconic(self.window) }.as_bool() {
             self.measure();
         }
@@ -1114,6 +1150,131 @@ impl App {
         }
         if n % 20 == 0 {
             self.save_all();
+        }
+    }
+
+    // ---------------------------------------------------------------- clock, calendar, mountain, earlier tabs, downloads
+
+    fn desk_tick(&'static self, n: u64) {
+        self.watch_downloads();
+        let (local, visible) = (local_time(), !unsafe { IsIconic(self.window) }.as_bool());
+        let front = unsafe { GetForegroundWindow() } == self.window;
+        let away = idle() > 120;
+        let found = self.st(|s| {
+            let now = s.tabs.iter().find(|t| t.id == s.active && !t.private).map(|t| (t.url.clone(), t.title.clone(), t.audible()));
+            let here = now.as_ref().filter(|t| front && (!away || t.2 || !core::is_web(&t.0))).map(|t| (t.0.as_str(), t.1.as_str()));
+            s.desk.tick(&s.settings, &desk::Now { local, utc: core::now(), page: here }, local_at);
+            if s.ready && n % 10 == 4 {
+                let keep: Vec<&Tab> = s.tabs.iter().filter(|t| !t.private).collect();
+                let pages: Vec<Page> = keep.iter().map(|t| Page::new(&t.url, &t.title)).collect();
+                s.desk.remember(&s.settings, &pages, keep.iter().position(|t| t.id == s.active).unwrap_or(usize::MAX), local);
+            }
+            let found = s.desk.take(&mut s.settings);
+            if s.desk.wants(&s.settings) {
+                s.desk.refresh(&s.settings, local_at);
+            }
+            found
+        });
+        if found {
+            self.change(|_| ());
+            // The settings say what was found.
+            let webs: Vec<_> = self.st(|s| s.tabs.iter().filter(|t| t.url.starts_with(core::SETTINGS)).filter_map(|t| t.web.clone()).collect());
+            for w in webs {
+                let _ = unsafe { w.view.Reload() };
+            }
+        }
+        if visible {
+            let job = self.st(|s| {
+                let t = s.tabs.iter().find(|t| t.id == s.active && !t.private && !t.loading && t.web.is_some())?;
+                let (id, url) = (t.id, t.url.clone());
+                Some((id, s.desk.freshen(id, &url, &s.settings, local)?))
+            });
+            if let Some((id, js)) = job {
+                self.eval(id, &js);
+            }
+        }
+    }
+
+    fn watch_downloads(&self) {
+        let mut ended = vec![];
+        let list = self.downs.borrow().clone();
+        for (id, _, op) in &list {
+            let (mut got, mut total, mut state, mut why) = (0i64, 0i64, COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS, COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE);
+            unsafe {
+                let _ = op.BytesReceived(&mut got);
+                let _ = op.TotalBytesToReceive(&mut total);
+                let _ = op.State(&mut state);
+                let _ = op.InterruptReason(&mut why);
+            }
+            self.st(|s| {
+                let paused = s.desk.down(*id).is_some_and(|d| d.stage == Stage::Paused);
+                if !paused || got > 0 {
+                    s.desk.progress(*id, got.max(0) as u64, total.max(0) as u64);
+                }
+                if state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED {
+                    s.desk.stage(*id, Stage::Done);
+                    ended.push((*id, s.desk.down(*id).map(|d| format!("Saved {} to Downloads", d.name))));
+                } else if state == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED && !(paused || why == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED) {
+                    let text = match why {
+                        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_NO_SPACE => "The disk is full",
+                        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_ACCESS_DENIED => "Windows didn't allow the file",
+                        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_MALICIOUS | COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_BLOCKED_BY_POLICY => "Blocked as unsafe",
+                        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_FAILED | COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_DISCONNECTED | COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT => "The connection was lost",
+                        _ => "Stopped",
+                    };
+                    s.desk.stage(*id, Stage::Failed(text.into()));
+                    ended.push((*id, s.desk.down(*id).map(|d| format!("{}: {}", d.name, text.to_lowercase()))));
+                }
+            });
+        }
+        if !list.is_empty() {
+            self.refresh_soon();
+        }
+        for (id, text) in ended {
+            self.downs.borrow_mut().retain(|d| d.0 != id);
+            self.say(&text.unwrap_or_default());
+        }
+    }
+
+    fn download_button(&'static self, tab: u64, what: &str, id: u64) {
+        let op = self.downs.borrow().iter().find(|d| d.0 == id).map(|d| d.2.clone());
+        let Some((path, url)) = self.st(|s| s.desk.down(id).map(|d| (d.path.clone(), d.url.clone()))) else { return };
+        unsafe {
+            match (what, op) {
+                ("pause", Some(op)) => {
+                    if op.Pause().is_ok() {
+                        self.st(|s| s.desk.stage(id, Stage::Paused));
+                    }
+                }
+                ("resume", Some(op)) => {
+                    if op.Resume().is_ok() {
+                        self.st(|s| s.desk.stage(id, Stage::Running));
+                    }
+                }
+                // It ended some time ago, so it starts again as a new one.
+                ("resume", None) if core::is_web(&url) => {
+                    self.st(|s| s.desk.downs.retain(|d| d.id != id));
+                    self.later(move |app| app.go(tab, &url));
+                }
+                ("resume", None) => self.say("Start this one again from its page"),
+                ("stop", op) => {
+                    self.downs.borrow_mut().retain(|d| d.0 != id);
+                    if let Some(op) = op {
+                        let _ = op.Cancel(); // takes the half file with it
+                    }
+                    self.st(|s| {
+                        s.desk.downs.retain(|d| d.id != id);
+                        s.desk.save_downs();
+                    });
+                }
+                ("open" | "show", _) if !path.exists() => self.say("That file was moved or deleted"),
+                ("open", _) => self.open_outside(&path.to_string_lossy()),
+                ("show", _) => {
+                    let text = path.to_string_lossy().replace('"', "");
+                    let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{text}\"")).spawn();
+                }
+                _ => {}
+            }
         }
     }
 
