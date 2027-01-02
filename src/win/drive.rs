@@ -47,6 +47,8 @@ fn key(name: &str) {
             "tab" => VK_TAB,
             "f11" => VK_F11,
             "left" => VK_LEFT,
+            "up" => VK_UP,
+            "space" => VK_SPACE,
             "," => VK_OEM_COMMA,
             k => VIRTUAL_KEY(k.to_uppercase().bytes().next().unwrap_or(0).into()),
         })

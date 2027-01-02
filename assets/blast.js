@@ -19,7 +19,7 @@
 
     const ship = { x: W / 2, y: H * .7, vx: 0, vy: 0, a: -Math.PI / 2 };
     const keys = new Set(), shots = [], bits = [], gone = [];
-    let score = 0, last = performance.now(), ready = 0, frame = 0, hint = 7, scroll = 0;
+    let score = 0, last = performance.now(), ready = 0, frame = 0, hint = 7, scroll = 0, tap = false;
 
     // Whole things that can be hit: pictures, buttons, lines of text. Never the page itself.
     const SOLID = 'img,svg,video,canvas,button,input,textarea,select,iframe,hr,picture';
@@ -96,7 +96,7 @@
       if (e.code === 'Escape' && e.type === 'keydown') { stopIt(e); end(); return; }
       if (!k) return;
       stopIt(e);
-      if (e.type === 'keydown') { keys.add(k); hint = Math.min(hint, 2); } else keys.delete(k);
+      if (e.type === 'keydown') { keys.add(k); if (k === 'f' && !e.repeat) tap = true; hint = Math.min(hint, 2); } else keys.delete(k);
     };
     const stopIt = e => { e.preventDefault(); e.stopImmediatePropagation(); };
     const blur = () => keys.clear();
@@ -117,7 +117,8 @@
       }
       ship.y = Math.min(H - 14, Math.max(14, ship.y));
       ready -= t;
-      if (keys.has('f') && ready <= 0) {
+      if ((keys.has('f') || tap) && ready <= 0) {
+        tap = false; // a quick tap counts too
         ready = .13;
         shots.push({ x: ship.x + Math.cos(ship.a) * 15, y: ship.y + Math.sin(ship.a) * 15, vx: Math.cos(ship.a) * 820 + ship.vx, vy: Math.sin(ship.a) * 820 + ship.vy, t: 1.3 });
       }
