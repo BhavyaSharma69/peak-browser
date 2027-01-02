@@ -953,7 +953,6 @@ define_class!(
                 .st(|s| {
                     let facts = Facts {
                         next: if text == core::START && s.settings.guess && !private { s.habits.guesses(local, 3) } else { vec![] },
-                        early: None,
                         score: s.habits.score(),
                         notes: &s.extra.notes,
                         articles,

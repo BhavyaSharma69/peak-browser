@@ -32,60 +32,16 @@ shot 83-forgot
 js location.href='peak://set/clear'
 wait 800
 state
-set early-1
-open http://127.0.0.1:8123/near.html
-wait 2500
-hov #a
-wait 1800
-js window.seen
 set early-2
 open http://127.0.0.1:8123/near.html
 wait 2500
-hov #a
-wait 1800
+hov #b
+wait 1500
 js window.seen
-on #a
-wait 5000
-js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
 state
-key ctrl+w
-wait 1200
-on #b
-wait 5000
-js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
-state
-key ctrl+w
-wait 1200
-hov #c
-wait 1800
-js window.seen
-on #c
-wait 5000
-js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
-state
-key ctrl+w
-wait 1200
-on #d
-wait 5000
-js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
-state
-key ctrl+w
-wait 1200
-hov #e
-wait 1800
-js window.seen
-on #e
-wait 5000
-js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
-state
-key ctrl+w
-wait 1200
-on #f
-wait 5000
-js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
-state
-key ctrl+w
-wait 1200
+set heavy-0
+wait 600
+js 1
 open peak://settings
 wait 1500
 js [...document.querySelectorAll('.row b')].map(e=>e.textContent).filter(t=>/uess|Connect|heavy|sooner/.test(t))

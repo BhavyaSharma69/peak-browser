@@ -550,10 +550,10 @@ impl App {
         if let Some(full) = full.filter(|f| f.len() > typed.len()) {
             self.write_address(&full);
             unsafe { SendMessageW(self.edit, EM_SETSEL, Some(WPARAM(typed.encode_utf16().count())), Some(LPARAM(-1))) };
-            let (id, private) = self.st(|s| (s.active, s.now().is_none_or(|t| t.private)));
+            let private = self.st(|s| s.now().is_none_or(|t| t.private));
             if !full.contains('/') && !private {
                 let url = self.st(|s| s.habits.proper(&format!("https://{}", full.to_lowercase())));
-                self.connect_early(id, &url, false);
+                self.connect_early(&url, false);
             }
         }
         self.st(|s| s.typed_len = Some(n));

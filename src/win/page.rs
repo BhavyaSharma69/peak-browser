@@ -548,11 +548,16 @@ impl App {
             vec![]
         };
         let jokes = std::fs::read_to_string(self.file("jokes.txt")).unwrap_or_default();
+        if url == core::START && !private {
+            let sure = self.st(|s| s.habits.sure_of(local_time()).filter(|_| s.settings.guess));
+            if let Some(g) = sure {
+                self.connect_early(&g.url, false);
+            }
+        }
         let html = self.st(|s| {
             let (start, local) = (url == core::START && s.settings.guess && !private, local_time());
             let facts = Facts {
                 next: if start { s.habits.guesses(local, 3) } else { vec![] },
-                early: if start && s.settings.early > 0 { s.habits.sure_of(local).and_then(|g| habits::origin(&g.url)) } else { None },
                 score: s.habits.score(),
                 dark,
                 hour: hour(),
@@ -663,7 +668,7 @@ impl App {
                     t.dirty = rest == "1";
                 }
             }),
-            "near" if !private => self.connect_early(id, rest, true),
+            "near" if !private => self.connect_early(rest, true),
             "ready" => self.st(|s| {
                 let here = core::site(&url).unwrap_or_default();
                 if let Some(t) = s.tab(id).filter(|t| t.on == here) {
@@ -1002,20 +1007,17 @@ impl App {
         }
     }
 
-    /// Connects to a server that you will probably go to next, see mac.rs.
-    pub(super) fn connect_early(&self, id: u64, url: &str, pointed: bool) {
+    /// Looks up a server that you will probably go to next. See mac.rs.
+    pub(super) fn connect_early(&self, url: &str, pointed: bool) {
         let Some(origin) = habits::origin(url) else { return };
         let host = core::site(&origin).unwrap_or_default();
-        let (early, often, here) = self.st(|s| (s.settings.early, s.habits.familiar(&host), s.tab(id).map(|t| t.url.clone()).unwrap_or_default()));
+        let (early, often) = self.st(|s| (s.settings.early, s.habits.familiar(&host)));
         if early == 0 || early == 1 && !often || !pointed && !often {
             return;
         }
-        // A website that saw this happen only for some links could find out which
-        // sites you open often. So it only happens on Peak's own pages, or for every link.
-        if here.starts_with("peak://") || early == 2 && pointed {
-            self.eval(id, &format!("(()=>{{const l=document.createElement('link');l.rel='preconnect';l.href={};(document.head||document.documentElement).append(l);setTimeout(()=>l.remove(),9000)}})()", core::json(&origin)));
-        }
-        // Looking up the address of the server is the other slow part, and Windows remembers it.
+        // WebView2 keeps the connections of every website apart, so one made from
+        // another page isn't used after the click: measured, it saves nothing.
+        // Looking up the address of the server does help, because Windows remembers it.
         std::thread::spawn(move || {
             let _ = std::net::ToSocketAddrs::to_socket_addrs(&(host.as_str(), 443));
         });

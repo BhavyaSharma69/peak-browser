@@ -523,13 +523,7 @@ impl App {
 
     fn start(&'static self, asked: Vec<String>) {
         // WebView2 takes longest, so it goes first and starts while the rest is read.
-        #[cfg(feature = "drive")]
-        let late = std::env::var_os("PEAK_LATE").is_some(); // as it was before 5.9, to compare
-        #[cfg(not(feature = "drive"))]
-        let late = false;
-        if !late {
-            self.make_environment();
-        }
+        self.make_environment();
         let settings: Settings = core::load(&self.file("settings.json"));
         let bookmarks = core::load(&self.file("bookmarks.json"));
         let history = core::load(&self.file("history.json"));
@@ -566,9 +560,6 @@ impl App {
             SetTimer(Some(self.window), TICK, 1000, None);
         }
         self.layout();
-        if late {
-            self.make_environment();
-        }
         #[cfg(feature = "drive")]
         drive::start(self);
     }

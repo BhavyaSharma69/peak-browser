@@ -54,24 +54,6 @@ jobs:
           $p = Start-Process ..\target\release\peak.exe -PassThru
           if (-not $p.WaitForExit(260000)) { "timed out" | Add-Content log-fifth.txt; $p.Kill() }
           "exit code $($p.ExitCode)" | Add-Content log-fifth.txt
-          # How long until the first page is there, the old order and the new one in turn.
-          '{"tabs":[{"url":"peak://start"}],"active":0}' | Set-Content "$env:PEAK_DIR\session.json"
-          $env:PEAK_DRIVE = "$pwd\..\wintest\short.txt"
-          foreach ($i in 1..8) { foreach ($late in 0,1) {
-            if ($late) { $env:PEAK_LATE = '1' } else { Remove-Item Env:PEAK_LATE -ErrorAction SilentlyContinue }
-            $env:PEAK_LOG = "$pwd\start-$late.txt"
-            $p = Start-Process ..\target\release\peak.exe -PassThru
-            if (-not $p.WaitForExit(30000)) { $p.Kill() }
-            Start-Sleep 2
-          } }
-          Remove-Item Env:PEAK_LATE -ErrorAction SilentlyContinue
-          foreach ($i in 1..3) { foreach ($early in 0,2) {
-            '{"name":"Tester","toured":true,"seen":2,"early":' + $early + '}' | Set-Content "$env:PEAK_DIR\settings.json"
-            $env:PEAK_DRIVE = "$pwd\..\wintest\near.txt"; $env:PEAK_LOG = "$pwd\near-$early.txt"
-            $p = Start-Process ..\target\release\peak.exe -PassThru
-            if (-not $p.WaitForExit(90000)) { $p.Kill() }
-            Start-Sleep 2
-          } }
           Copy-Item "$env:PEAK_DIR\habits.json" habits-five.json -ErrorAction SilentlyContinue
           $env:PEAK_DIR = $main
           Copy-Item "$env:PEAK_DIR\*.json","$env:PEAK_DIR\crash.txt" . -ErrorAction SilentlyContinue

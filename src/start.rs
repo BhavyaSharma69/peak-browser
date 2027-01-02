@@ -129,7 +129,6 @@ pub fn page(s: &Settings, f: &Facts) -> String {
         })
         .collect();
     let next = if next.is_empty() { next } else { format!("<nav class=next aria-label=\"Next up\"><h2>Next up</h2>{next}</nav>") };
-    let early = f.early.as_ref().map_or(String::new(), |o| format!("<link rel=preconnect href=\"{}\">", escape(o)));
     let sleeping = match f.asleep {
         0 => String::new(),
         1 => ", 1 tab asleep".into(),
@@ -139,7 +138,7 @@ pub fn page(s: &Settings, f: &Facts) -> String {
     let body = format!(
         "{}<main><h1>{}</h1>{}<form action=\"{action}\">\
          <svg viewBox=\"0 0 16 16\"><path d=\"M11 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M10 10l3.2 3.2\"/></svg>\
-         <input name=q autocomplete=off aria-label=\"Search {who}\" placeholder=\"{hint}\"></form>{next}{tiles}{}</main>{early}\
+         <input name=q autocomplete=off aria-label=\"Search {who}\" placeholder=\"{hint}\"></form>{next}{tiles}{}</main>\
          <div class=foot><span>Using {}{sleeping}</span><a href=\"{}\">History</a><a href=\"{}\">Bookmarks</a><a href=\"{}\">Settings</a></div>",
         p.art, p.hello, p.above, p.below, core::megabytes(f.memory), core::HISTORY, core::BOOKMARKS, core::SETTINGS
     );

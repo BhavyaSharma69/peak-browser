@@ -1081,9 +1081,8 @@ pub struct Facts<'a> {
     /// What was typed into the history search, and where the words were found.
     pub query: String,
     pub hits: Vec<(Page, String)>,
-    /// What you may open next, and the server to connect to already.
+    /// What you may open next.
     pub next: Vec<crate::habits::Guess>,
-    pub early: Option<String>,
     /// How many of the last guesses were right.
     pub score: (usize, usize),
 }
@@ -1349,7 +1348,7 @@ fn settings_page(s: &Settings, f: &Facts) -> String {
         switch("Lite mode", "No images, web fonts or autoplay. Good for slow Wi-Fi.", "lite", s.lite),
         "</div><h2>Guessing</h2><div class=card>".into(),
         switch("Guess what I open next", "Learns from the time of day, what you opened before and what you type. It only counts, and nothing leaves this Mac. Banks, sign-in pages and private tabs are left out.", "guess", s.guess),
-        pick("Connect before I click", "When you point at a link, or a guess is very sure, Peak says hello to the website early. Nothing loads until you click.", "early", s.early.into(),
+        pick(if WIN { "Get ready before I click" } else { "Connect before I click" }, if WIN { "When you point at a link, or a guess is very sure, Peak looks up the website's address early. Nothing loads until you click." } else { "When you point at a link, or a guess is very sure, Peak says hello to the website early. Nothing loads until you click." }, "early", s.early.into(),
             &[("Off", 0), ("Sites I open often", 1), ("Any link", 2)]),
         button("How good are the guesses?", &match f.score {
             (_, n) if n < 10 => "Still learning. Give it about a week.".to_string(),
@@ -1553,9 +1552,9 @@ mod tests {
     #[test]
     fn new_tab_shows_guesses() {
         let g = crate::habits::Guess { host: "a.com".into(), url: "https://a.com/\"><b>".into(), name: "A<b>".into(), why: "Often after B".into(), sure: 0.9 };
-        let f = Facts { next: vec![g], early: Some("https://a.com".into()), ..Default::default() };
+        let f = Facts { next: vec![g], ..Default::default() };
         let p = page(START, &Settings::default(), &f).unwrap();
-        assert!(p.contains("Next up") && p.contains("peak://set/forget-a.com") && p.contains("<link rel=preconnect href=\"https://a.com\">"));
+        assert!(p.contains("Next up") && p.contains("peak://set/forget-a.com"));
         assert!(!p.contains("<b>A<b>") && !p.contains("\"><b>\""));
         assert!(!page(START, &Settings::default(), &Facts::default()).unwrap().contains("Next up"));
         assert!(may_set(START, "forget-a.com") && !may_set(START, "clear") && !may_set("https://x.com/", "forget-a.com") && may_set(SETTINGS, "clear"));
@@ -1933,7 +1932,7 @@ mod tests {
         let article = crate::study::Article { id: 5, url: b[4].url.clone(), title: "Poynting vector".into(), time: now() - 9000, html: "<p>In physics, the Poynting vector represents the directional energy flux of an electromagnetic field.</p><h2>Definition</h2><p>More text here.</p>".into() };
         for (n, u, hour, dark) in [("pw", PASSWORDS, 9, true), ("no", NOTES, 9, false), ("rl", READING, 9, true), ("ra", "peak://reading/5", 9, true), ("hs", HISTORY, 9, false), ("s0", START, 23, true), ("s1", START, 6, true), ("s2", START, 11, false), ("s3", START, 11, true), ("s4", START, 18, true), ("set", SETTINGS, 9, true), ("setl", SETTINGS, 9, false), ("his", HISTORY, 9, true)] {
             let g = |h: &str, n: &str, w: &str| crate::habits::Guess { host: h.into(), url: format!("https://{h}/"), name: n.into(), why: w.into(), sure: 0.6 };
-            let f = Facts { next: vec![g("mail.google.com", "Gmail", "Usually around 9 am"), g("bits-pilani.ac.in", "Bits Pilani", "Often after Gmail"), g("youtube.com", "YouTube", "You open it a lot")], early: None, score: (61, 88), hour, dark, name: "Sam Lee".into(), memory: 224_000_000, jokes: String::new(), asleep: 3, tabs: 7, battery: Some((64, true)), local: now() + 19800, bookmarks: &b, history: &b, notes: &notes, articles: vec![article.clone()], logins: vec![(1, "github.com".into(), "sam".into()), (2, "arxiv.org".into(), "me@example.com".into())],
+            let f = Facts { next: vec![g("mail.google.com", "Gmail", "Usually around 9 am"), g("bits-pilani.ac.in", "Bits Pilani", "Often after Gmail"), g("youtube.com", "YouTube", "You open it a lot")], score: (61, 88), hour, dark, name: "Sam Lee".into(), memory: 224_000_000, jokes: String::new(), asleep: 3, tabs: 7, battery: Some((64, true)), local: now() + 19800, bookmarks: &b, history: &b, notes: &notes, articles: vec![article.clone()], logins: vec![(1, "github.com".into(), "sam".into()), (2, "arxiv.org".into(), "me@example.com".into())],
                 query: if n == "hs" { "vector".into() } else { String::new() }, hits: if n == "hs" { vec![(b[4].clone(), "…the Poynting vector represents the directional energy flux…".into())] } else { vec![] } };
             std::fs::write(format!("{dir}/{n}.html"), page(u, &s, &f).unwrap()).unwrap();
             for t in theme::ALL.into_iter().filter(|_| ["s2", "s3", "set", "his"].contains(&n)) {
