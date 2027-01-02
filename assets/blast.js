@@ -5,7 +5,7 @@
   let end = null;
   globalThis.peakBlast = look => {
     if (end) { end(); return; }
-    const C = look || { ship: '#fff', fire: '#ff5d3a' };
+    const C = look || { ship: '#ffb627', fire: '#ff5d3a' };
     const host = document.createElement('div');
     host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none';
     const cv = document.createElement('canvas');
@@ -92,8 +92,8 @@
     const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'f' };
     const key = e => {
       if (!e.isTrusted || e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = KEY[e.code];
-      if (e.code === 'Escape' && e.type === 'keydown') { stopIt(e); end(); return; }
+      const k = KEY[e.code] || KEY[e.key] || KEY['Key' + e.key.toUpperCase()] || (e.key === ' ' ? 'f' : '');
+      if (e.key === 'Escape' && e.type === 'keydown') { stopIt(e); end(); return; }
       if (!k) return;
       stopIt(e);
       if (e.type === 'keydown') { keys.add(k); if (k === 'f' && !e.repeat) tap = true; hint = Math.min(hint, 2); } else keys.delete(k);
@@ -154,7 +154,7 @@
     };
     const go = now => { const t = Math.min(.033, (now - last) / 1000); last = now; step(t); draw(); frame = requestAnimationFrame(go); };
 
-    const on = [[window, 'keydown', key], [window, 'keyup', key], [window, 'keypress', e => KEY[e.code] && stopIt(e)], [window, 'blur', blur], [window, 'resize', size]];
+    const on = [[window, 'keydown', key], [window, 'keyup', key], [window, 'keypress', e => (KEY[e.code] || e.key === ' ') && stopIt(e)], [window, 'blur', blur], [window, 'resize', size]];
     on.forEach(([o, t, f]) => o.addEventListener(t, f, true));
     end = () => {
       cancelAnimationFrame(frame);

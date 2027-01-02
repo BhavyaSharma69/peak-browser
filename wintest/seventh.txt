@@ -2,12 +2,53 @@ size 1240 760
 front
 wait 4000
 js [document.documentElement.children.length,typeof peakBlast,typeof peakCatAway]
+js document.body.className
 move 600 400
 wait 700
 move 640 420
 wait 700
 move 700 400
 wait 800
+wait 250
+move 609 400
+wait 250
+move 627 380
+wait 250
+move 645 420
+wait 250
+move 663 400
+wait 250
+move 681 380
+wait 250
+move 699 420
+wait 250
+move 717 400
+wait 250
+move 735 380
+wait 250
+move 753 420
+wait 250
+move 771 400
+wait 250
+move 789 380
+wait 250
+move 807 420
+wait 250
+move 825 400
+wait 250
+move 843 380
+wait 250
+move 861 420
+wait 250
+move 879 400
+wait 250
+move 897 380
+wait 250
+move 915 420
+wait 250
+move 933 400
+wait 250
+move 951 380
 shot 100-birds
 open http://127.0.0.1:8123/fun.html
 wait 2500
