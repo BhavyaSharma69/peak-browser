@@ -1,0 +1,12 @@
+
+Name         Length
+----         ------
+big.pdf    24000000
+closed.zip 24000000
+
+[{"id":1798912372,"name":"big.pdf","path":"C:\\Users\\runneradmin\\Downloads\\big.pdf","url":"http://127.0.0.1:8124/big.pdf","got":24000000,"total":24000000,"stage":"Done","time":1798912385},{"id":1798912394,"name":"closed.zip","path":"C:\\Users\\runneradmin\\Downloads\\closed.zip","url":"http://127.0.0.1:8124/closed.zip","got":24000000,"total":24000000,"stage":"Done","time":1798912403}]
+P	https://example.com/	Example Domain
+P	https://www.wikipedia.org/	Wikipedia
+T	1798794000	0	0
+T	1798812000	1	0,1
+T	1798833600	0	0

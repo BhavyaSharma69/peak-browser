@@ -1,0 +1,112 @@
+> size 1240 760
+> front
+> state
+  guesses https://example.com/ 0.42 "Usually around 5 pm", https://www.wikipedia.org/ 0.42 "Usually around 5 pm" score (0, 0)
+  message "" memory "8 MB" answer None bookmarks 0 notes 0 closed 0
+  1 peak://start "" [ACTIVE asleep]
+  address ""
+> shot 80-next
+> js document.querySelector('.next')?.innerText
+  = null
+> js document.querySelector('link[rel=preconnect]')?.href
+  = null
+  page 1 finished at 8.309 s
+> js document.querySelector('.next a').click()
+  = null
+  page 1 finished at 8.754 s
+> state
+  guesses https://www.wikipedia.org/ 0.39 "Usually around 5 pm" score (1, 1)
+  message "" memory "100 MB" answer None bookmarks 0 notes 0 closed 0
+  1 https://example.com/ "Example Domain" [ACTIVE]
+  address ""
+> js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+  = "example.com dns 0 connect 17 first byte 45"
+> key ctrl+t
+  page 2 finished at 15.368 s
+> shot 81-after
+> js document.querySelector('.next')?.innerText
+  = "Next up\nW\nWikipedia\nUsually around 5 pm\n×"
+> key ctrl+l
+> type e
+> shot 82-letter
+> state
+  guesses https://www.wikipedia.org/ 0.39 "Usually around 5 pm" score (1, 1)
+  message "" memory "135 MB" answer None bookmarks 0 notes 0 closed 0
+  1 https://example.com/ "Example Domain" []
+  2 peak://start "New Tab" [ACTIVE]
+  address "example.com"
+> key enter
+  page 2 finished at 20.306 s
+> state
+  guesses https://www.wikipedia.org/ 0.39 "Usually around 5 pm" score (1, 1)
+  message "" memory "128 MB" answer None bookmarks 0 notes 0 closed 0
+  1 https://example.com/ "Example Domain" []
+  2 https://example.com/ "Example Domain" [ACTIVE]
+  address "example.com"
+> key ctrl+t
+  page 3 finished at 25.829 s
+> js document.querySelectorAll('.next .no').length
+  = 1
+> on .next .no
+> click 484 392
+  page 3 finished at 28.260 s
+  page 3 finished at 28.287 s
+> state
+  guesses  score (1, 1)
+  message "Won't guess that one again" memory "157 MB" answer None bookmarks 0 notes 0 closed 0
+  1 https://example.com/ "Example Domain" []
+  2 https://example.com/ "Example Domain" []
+  3 peak://start "New Tab" [ACTIVE]
+  address ""
+> shot 83-forgot
+> js location.href='peak://set/clear'
+  = "peak://set/clear"
+  page 3 finished at 31.457 s
+> state
+  guesses  score (1, 1)
+  message "Won't guess that one again" memory "157 MB" answer None bookmarks 0 notes 0 closed 0
+  1 https://example.com/ "Example Domain" []
+  2 https://example.com/ "Example Domain" []
+  3 peak://start "New Tab" [ACTIVE]
+  address ""
+> set early-2
+  page 3 finished at 32.781 s
+> open http://127.0.0.1:8123/near.html
+  page 4 finished at 33.197 s
+> hov #b
+> move 12 206
+> js window.seen
+  = null
+> state
+  guesses https://example.com/ 0.75 "Usually around 5 pm" score (1, 1)
+  message "" memory "191 MB" answer None bookmarks 0 notes 0 closed 0
+  1 https://example.com/ "Example Domain" []
+  2 https://example.com/ "Example Domain" []
+  3 peak://start "New Tab" []
+  4 http://127.0.0.1:8123/near.html "Near" [ACTIVE]
+  address "http://127.0.0.1:8123/near.html"
+> set heavy-0
+  page 3 finished at 38.027 s
+> js 1
+  = 1
+> open peak://settings
+  page 5 finished at 39.358 s
+> js [...document.querySelectorAll('.row b')].map(e=>e.textContent).filter(t=>/uess|Connect|heavy|sooner/.test(t))
+  = ["Guess what I open next","How good are the guesses?","Sleep sooner when memory is low","Block heavy extras"]
+> js [...document.querySelectorAll('.row')].find(e=>/How good/.test(e.textContent)).scrollIntoView()
+  = {}
+> shot 84-settings
+> set unlearn
+  page 5 finished at 42.143 s
+  page 3 finished at 42.145 s
+> state
+  guesses  score (0, 0)
+  message "Forgot everything about your habits" memory "202 MB" answer None bookmarks 0 notes 0 closed 0
+  1 https://example.com/ "Example Domain" [asleep]
+  2 https://example.com/ "Example Domain" []
+  3 peak://start "New Tab" []
+  4 http://127.0.0.1:8123/near.html "Near" []
+  5 peak://settings "Settings" [ACTIVE]
+  address "peak://settings"
+> quit
+exit code 0

@@ -1,0 +1,2 @@
+   Compiling peak v6.0.1 (D:\a\peak-browser\peak-browser)
+    Finished `release` profile [optimized] target(s) in 40.06s

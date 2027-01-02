@@ -1,0 +1,15 @@
+test theme::tests::moving ... ok
+test theme::tests::picking ... ok
+test theme::tests::readable ... ok
+test tour::tests::tour ... ok
+test core::tests::pages_escape ... ok
+test vault::tests::csv_import ... ok
+test vault::tests::keeps_days_then_weeks ... ok
+test vault::tests::restore_is_contained ... ok
+test vault::tests::vault_round_trip ... ok
+test splash::tests::drawings_hold ... ok
+test habits::tests::scores_itself_and_survives_saving ... ok
+test vault::tests::backup_round_trip ... ok
+
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+

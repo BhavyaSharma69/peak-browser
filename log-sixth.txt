@@ -1,0 +1,155 @@
+> size 1240 760
+> front
+  page 1 finished at 0.534 s
+> js document.querySelector('#dayl').innerText
+  = "5:52pm\n\nSaturday\n2 January\n\n14° Cloudy\nPilāni, 8° to 20°, feels 11°\n\n0 m\nStudy to climb"
+> js document.querySelector('#dayr').innerText
+  = "Coming up\nMakar Sankranti\nThu 14 Jan, all day\nGuru Govind Singh Jayanti\nFri 15 Jan, all day\nPongal\nFri 15 Jan, all day\nRepublic Day\nTue 26 Jan, all day\nRamadan Start (tentative)\nTue 9 Feb, all day"
+> shot 90-day
+> open peak://settings
+  page 2 finished at 10.500 s
+> js document.querySelector('#day').scrollIntoView()
+  = {}
+> js document.querySelector('form[action*=caladd] input').value='https://calendar.google.com/calendar/u/0/r'
+  = "https://calendar.google.com/calendar/u/0/r"
+> on form[action*=caladd] button
+> click 899 418
+  page 2 finished at 13.141 s
+  page 2 finished at 13.172 s
+> js document.querySelector('.warn')?.innerText
+  = "That opens Google Calendar itself. The one to copy is further down, called “Secret address in iCal format”."
+> js document.querySelector('form[action*=caladd] input').value='https://calendar.google.com/calendar/ical/en.usa%23holiday%40group.v.calendar.google.com/public/basic.ics'
+  = "https://calendar.google.com/calendar/ical/en.usa%23holiday%40group.v.calendar.google.com/public/basic.ics"
+> on form[action*=caladd] button
+> click 899 418
+  page 2 finished at 15.886 s
+  page 2 finished at 15.914 s
+  page 2 finished at 17.182 s
+> js [...document.querySelectorAll('.dot')].map(e=>e.parentElement.innerText)
+  = ["Holidays in India\n28 things ahead\nRemove","Holidays in United States\n8 things ahead\nRemove"]
+> js document.querySelector('#day').scrollIntoView()
+  = {}
+> shot 91-settings
+> key ctrl+w
+> js document.querySelector('#dayr').innerText
+  = "Coming up\nMakar Sankranti\nThu 14 Jan, all day\nGuru Govind Singh Jayanti\nFri 15 Jan, all day\nPongal\nFri 15 Jan, all day\nMartin Luther King Jr. Day\nMon 18 Jan, all day\nRepublic Day\nTue 26 Jan, all day\n\nHolidays in India\nHolidays in United States"
+> shot 92-two
+> open http://127.0.0.1:8124/big.pdf
+  page 3 finished at 27.168 s
+> open peak://downloads
+  page 4 finished at 30.504 s
+> js document.querySelector('#downs').innerText
+  = "big.pdf\n8.8 MB of 24.0 MB, 2.0 MB/s, 7 s left, from 127.0.0.1\nPause\nCancel"
+> shot 93-down
+> js document.querySelector('#downs').innerText
+  = "big.pdf\n14.0 MB of 24.0 MB, 2.3 MB/s, 4 s left, from 127.0.0.1\nPause\nCancel"
+> on a[href*=dl-pause]
+> click 829 245
+  page 4 finished at 34.388 s
+  page 4 finished at 34.413 s
+> js document.querySelector('#downs').innerText
+  = "big.pdf\nPaused at 17.6 MB of 24.0 MB, from 127.0.0.1\nResume\nCancel"
+> js document.querySelector('#downs').innerText
+  = "big.pdf\nPaused at 17.6 MB of 24.0 MB, from 127.0.0.1\nResume\nCancel"
+> on a[href*=dl-resume]
+> click 823 245
+  page 4 finished at 39.144 s
+  page 4 finished at 39.168 s
+> js document.querySelector('#downs').innerText
+  = "big.pdf\n24.0 MB, just now, from 127.0.0.1\nOpen\nShow in folder\nRemove from list"
+> js document.querySelector('a[href*=dl-show]')!==null
+  = true
+> open http://127.0.0.1:8124/closed.zip
+  page 5 finished at 48.926 s
+> key ctrl+w
+> open peak://downloads
+> js document.querySelector('#downs').innerText
+  = "closed.zip\n24.0 MB, just now, from 127.0.0.1\nShow in folder\nRemove from list\nbig.pdf\n24.0 MB, just now, from 127.0.0.1\nOpen\nShow in folder\nRemove from list"
+> open http://127.0.0.1:8124/gone.zip
+  page 6 finished at 63.427 s
+> state
+  guesses  score (0, 0)
+  message "Downloading gone.zip" memory "178 MB" answer None bookmarks 0 notes 0 closed 2
+  1 peak://start "New Tab" []
+  3 http://127.0.0.1:8124/big.pdf "" []
+  4 peak://downloads "Downloads" [ACTIVE]
+  address "peak://downloads"
+> open peak://downloads
+> state
+  guesses  score (0, 0)
+  message "Downloading gone.zip" memory "178 MB" answer None bookmarks 0 notes 0 closed 2
+  1 peak://start "New Tab" []
+  3 http://127.0.0.1:8124/big.pdf "" []
+  4 peak://downloads "Downloads" [ACTIVE]
+  address "peak://downloads"
+> on a[href*=dl-stop]
+> click 900 245
+  cancel Ok(())
+  page 4 finished at 67.917 s
+  page 4 finished at 67.940 s
+> js document.querySelector('#downs').innerText
+  = "closed.zip\n24.0 MB, just now, from 127.0.0.1\nShow in folder\nRemove from list\nbig.pdf\n24.0 MB, just now, from 127.0.0.1\nOpen\nShow in folder\nRemove from list"
+> state
+  guesses  score (0, 0)
+  message "" memory "152 MB" answer None bookmarks 0 notes 0 closed 2
+  1 peak://start "New Tab" []
+  3 http://127.0.0.1:8124/big.pdf "" []
+  4 peak://downloads "Downloads" [ACTIVE]
+  address "peak://downloads"
+> open https://arxiv.org/
+  page 7 finished at 70.459 s
+> open peak://mountain
+  page 8 finished at 79.492 s
+> js document.querySelector('main').innerText.slice(0,900)
+  = "0 m\n\n13 s studying, 0 s scrolling. 0 m up today.\n\nTreeline, 2,000 m\nBase camp, 5,364 m\nDeath zone, 7,900 m\nTwo weeks\nSu\nMo\nTu\nWe\nTh\nFr\nSa\nSu\nMo\nTu\nWe\nTh\nFr\nSa\n\nStudying Scrolling. Each minute that studying is ahead is worth 2 m, up to 300 m a day. Bad days cost nothing.\n\nWhat counts as what\nNothing counted yet\nSites show up here once you've spent a minute on them.\n\nTime counts while a page is in front and you're there. It's kept on this computer and never sent anywhere."
+> shot 94-mountain
+> on a[href*='kind2-arxiv']
+> click 0 84
+> js document.querySelector('main').innerText.slice(0,160)
+  = "0 m\n\n13 s studying, 0 s scrolling. 0 m up today.\n\nTreeline, 2,000 m\nBase camp, 5,364 m\nDeath zone, 7,900 m\nTwo weeks\nSu\nMo\nTu\nWe\nTh\nFr\nSa\nSu\nMo\nTu\nWe\nTh\nFr\nSa\n\n"
+> open peak://time-travel
+  page 9 finished at 83.753 s
+> js [document.querySelector('.when').innerText,document.querySelector('.many').innerText,[...document.querySelectorAll('.many-days a')].map(e=>e.innerText)]
+  = ["11:59 pm","1 tab",["Yesterday"]]
+> on .many-days a:last-child
+> click 318 258
+  page 9 finished at 85.678 s
+> js (r=>{r.value=900;r.dispatchEvent(new Event('input'));return [document.querySelector('.when').innerText,document.querySelector('.many').innerText,document.querySelector('#all').href]})(document.querySelector('#at'))
+  = ["3:00 pm","2 tabs","peak://set/travel-1798812000"]
+> shot 95-past
+> on #all
+> click 316 422
+  page 9 finished at 88.214 s
+> state
+  guesses  score (0, 0)
+  message "2 tabs are back" memory "216 MB" answer None bookmarks 0 notes 0 closed 2
+  1 peak://start "New Tab" [asleep]
+  3 http://127.0.0.1:8124/big.pdf "" []
+  4 peak://downloads "Downloads" []
+  7 https://arxiv.org/ "arXiv.org e-Print archive" []
+  8 peak://mountain "Your mountain" []
+  9 peak://time-travel?q=2027-01-01 "Time travel" [ACTIVE]
+  10 https://example.com/ "Example Domain" [asleep]
+  11 https://www.wikipedia.org/ "Wikipedia" [asleep]
+  address "peak://time-travel?q=2027-01-01"
+> shot 96-back
+> js location.href='peak://set/travel-5'
+  = "peak://set/travel-5"
+  page 9 finished at 90.936 s
+> state
+  guesses  score (0, 0)
+  message "Those tabs are gone" memory "216 MB" answer None bookmarks 0 notes 0 closed 2
+  1 peak://start "New Tab" [asleep]
+  3 http://127.0.0.1:8124/big.pdf "" [asleep]
+  4 peak://downloads "Downloads" []
+  7 https://arxiv.org/ "arXiv.org e-Print archive" []
+  8 peak://mountain "Your mountain" []
+  9 peak://time-travel?q=2027-01-01 "Time travel" [ACTIVE]
+  10 https://example.com/ "Example Domain" [asleep]
+  11 https://www.wikipedia.org/ "Wikipedia" [asleep]
+  address "peak://time-travel?q=2027-01-01"
+> open peak://downloads
+> js document.querySelector('#downs').innerText
+  = "closed.zip\n24.0 MB, just now, from 127.0.0.1\nShow in folder\nRemove from list\nbig.pdf\n24.0 MB, just now, from 127.0.0.1\nOpen\nShow in folder\nRemove from list"
+> quit
+exit code 0

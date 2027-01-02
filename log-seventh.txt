@@ -1,0 +1,140 @@
+True
+> size 1240 760
+> front
+  page 1 finished at 0.499 s
+> js [document.documentElement.children.length,typeof peakBlast,typeof peakCatAway]
+  = [3,"function","function"]
+> js document.body.className
+  = "start day theme-standard"
+> move 600 400
+> move 640 420
+> move 700 400
+> move 609 400
+> move 627 380
+> move 645 420
+> move 663 400
+> move 681 380
+> move 699 420
+> move 717 400
+> move 735 380
+> move 753 420
+> move 771 400
+> move 789 380
+> move 807 420
+> move 825 400
+> move 843 380
+> move 861 420
+> move 879 400
+> move 897 380
+> move 915 420
+> move 933 400
+> move 951 380
+> shot 100-birds
+> open http://127.0.0.1:8123/fun.html
+  page 2 finished at 18.443 s
+> js [document.documentElement.children.length,typeof peakBlast,typeof peakCatAway]
+  = [3,"function","function"]
+> shot 101-cat
+> act Shoot this page apart
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> key space
+> key up
+> shot 102-ship
+> js [document.body.innerText.length,[...document.querySelectorAll('[style*=visibility]')].length]
+  = [20,7]
+> key esc
+> js [document.body.innerText,[...document.querySelectorAll('[style*=visibility]')].length]
+  = ["A strict page\nFirst Second\n\nIt allows no styles and no HTML from scripts, as big sites do. Here are many words to shoot at, one after the other, and then some more, so that the ship has something to do for a while before it gets bored and flies home.\n\nAnother paragraph with plenty of words in it, which will be in the way of the shots when they come from below, so these are the first to go, every single one of them.\n\nA link",1]
+> type f
+> shot 103-nokeys
+> set theme-3
+  page 1 finished at 32.805 s
+  page 1 finished at 32.871 s
+> set keys
+  page 2 finished at 34.564 s
+> open http://127.0.0.1:8123/fun.html
+  page 3 finished at 35.429 s
+> type f
+> shot 104-letters
+> type j
+> js window.hits
+  = 1
+> type ?
+> shot 105-help
+> type q
+> type t
+  page 4 finished at 41.720 s
+> state
+  guesses  score (0, 0)
+  message "" memory "221 MB" answer None bookmarks 0 notes 0 closed 0
+  1 peak://start "New Tab" []
+  2 http://127.0.0.1:8123/fun.html "Fun" []
+  3 http://127.0.0.1:8123/fun.html "Fun" []
+  4 peak://start "New Tab" [ACTIVE]
+  address ""
+> type x
+> state
+  guesses  score (0, 0)
+  message "" memory "221 MB" answer None bookmarks 0 notes 0 closed 0
+  1 peak://start "New Tab" []
+  2 http://127.0.0.1:8123/fun.html "Fun" []
+  3 http://127.0.0.1:8123/fun.html "Fun" []
+  4 peak://start "New Tab" [ACTIVE]
+  address "x"
+> set cat-0
+  page 4 finished at 45.324 s
+> open http://127.0.0.1:8123/fun.html
+  page 5 finished at 46.447 s
+> js [document.documentElement.children.length,typeof peakBlast,typeof peakCatAway]
+  = [2,"function","undefined"]
+> open peak://settings
+  page 6 finished at 48.983 s
+> js document.querySelector('#day').scrollIntoView()
+  = {}
+> shot 106-settings
+> set birds
+  page 6 finished at 51.529 s
+> key ctrl+t
+  page 7 finished at 52.565 s
+> js document.querySelector('#birds')
+  = null
+> set theme-1
+  page 4 finished at 54.457 s
+  page 6 finished at 54.461 s
+  page 7 finished at 54.463 s
+  page 7 finished at 54.520 s
+  page 4 finished at 54.530 s
+  page 6 finished at 54.546 s
+> set birds
+  page 7 finished at 56.232 s
+> js location.reload()
+  = null
+  page 7 finished at 57.269 s
+> shot 107-pigeons
+> quit
+exit code 0
