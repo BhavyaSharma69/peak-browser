@@ -7,7 +7,7 @@ use windows::core::HSTRING;
 use windows::Win32::UI::Shell::ShellExecuteW;
 
 /// Everything the menus offer: its name, its key with Ctrl+Shift, and its key with Ctrl+Alt.
-const ACTIONS: [(&str, Option<char>, Option<char>); 30] = [
+const ACTIONS: [(&str, Option<char>, Option<char>); 32] = [
     ("New tab", None, None),
     ("New private tab", Some('N'), None),
     ("Reopen closed tab", Some('T'), None),
