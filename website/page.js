@@ -48,6 +48,35 @@
     if (!document.hidden) { back = setTimeout(() => { document.title = title; }, 2500); stir(); }
   });
 
+  // ---- guesses that change through the day
+  const day = [
+    [0, 'You said one video.', ['YouTube', 'Usually around midnight'], ['Reddit', 'Often after YouTube'], ['“do spiders sleep”', 'You again']],
+    [3, 'No comment.', ['Flipkart', 'You don’t need another lamp'], ['YouTube', 'Still'], ['“sleep deprivation symptoms”', 'Good question']],
+    [6, 'Who is this? You have never been up at this hour.', ['Weather', 'A guess. A wild one'], ['Gmail', 'Maybe'], ['Maps', 'Are you lost?']],
+    [8, 'Class started ten minutes ago.', ['Gmail', 'Usually around 9 am'], ['College portal', 'Often after Gmail'], ['Timetable', 'The link you always click']],
+    [11, 'Hungry yet?', ['Mess menu', 'Usually around 1 pm'], ['Food delivery', 'Often after the mess menu'], ['College portal', 'You open it a lot']],
+    [15, 'Peak productivity. Sorry.', ['GitHub', 'Usually around 4 pm'], ['Stack Overflow', 'Often after GitHub'], ['“is it too late to change majors”', 'Every semester']],
+    [19, 'The assignment is open in another tab. So is this.', ['Assignment', 'You open it. You close it'], ['Wikipedia', 'Often after Assignment'], ['YouTube', 'Often after Wikipedia']],
+    [22, 'Just a quick look.', ['YouTube', 'Usually around 10 pm'], ['Instagram', 'Often after YouTube'], ['Assignment', 'Due at 11:59']],
+  ];
+  const hour = $('#hour'), when = $('.clock output'), remark = $('.clock p'), list = $('.guess ol');
+  let part = -1;
+  const guessAt = () => {
+    const h = +hour.value, i = day.findLastIndex(d => d[0] <= h);
+    hour.setAttribute('aria-valuetext', when.textContent = `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`);
+    hour.style.setProperty('--h', h / 23);
+    if (i === part) return;
+    part = i;
+    remark.textContent = day[i][1];
+    list.replaceChildren(...day[i].slice(2).map(([name, why]) => {
+      const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+      b.textContent = name; s.textContent = why; li.append(b, s);
+      return li;
+    }));
+  };
+  hour.addEventListener('input', guessAt);
+  guessAt();
+
   // ---- themes
   const themes = [
     ['standard', 'Standard', 'Mountains that follow the time of day. It is night here, always.'],
