@@ -35,7 +35,7 @@ body{min-height:100vh}body,.start input,.seek input{font-family:var(--font)}
 /*@standard*/
 .land .rg{animation:lift 1s cubic-bezier(.15,.75,.3,1) backwards}.land .rg1{animation-delay:.08s}.land .rg2{animation-delay:.16s}.land .rg3{animation-delay:.24s}.land .sunup{animation:lift 1.8s cubic-bezier(.15,.7,.3,1) backwards}
 @keyframes lift{from{transform:translateY(160px)}}
-.cloud{position:fixed;left:0;opacity:.34;animation:drift 70s linear 2 both}
+.cloud{position:fixed;left:0;opacity:.34;animation:drift 70s linear 2 both}.day .cloud{opacity:.16}
 @keyframes drift{from{transform:translateX(-280px)}to{transform:translateX(104vw)}}
 .twinkle{position:fixed;width:4px;height:4px;border-radius:50%;background:#fff;animation:twinkle 3.2s ease-in-out 20 alternate}
 @keyframes twinkle{from{opacity:.15;transform:scale(.6)}}

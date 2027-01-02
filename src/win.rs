@@ -258,6 +258,8 @@ struct App {
     top_scene: RefCell<Option<Scene>>,
     /// Running downloads: their number in the list, and the tab they came from.
     downs: RefCell<Vec<(u64, u64, ICoreWebView2DownloadOperation)>>,
+    /// Pages of closed tabs that still have a download to finish. Without them it can't be followed.
+    lasting: RefCell<Vec<(u64, Rc<Web>)>>,
 }
 
 // ---------------------------------------------------------------- small things
@@ -505,6 +507,7 @@ impl App {
                 stairs_scene: RefCell::default(),
                 top_scene: RefCell::default(),
                 downs: RefCell::default(),
+                lasting: RefCell::default(),
                 dir,
             }));
             APP.with(|a| a.set(Some(app)));
@@ -751,7 +754,13 @@ impl App {
             }
             return;
         }
-        close_web(web);
+        match web {
+            Some(w) if self.downs.borrow().iter().any(|d| d.1 == id) => {
+                let _ = unsafe { w.control.SetIsVisible(false) };
+                self.lasting.borrow_mut().push((id, w));
+            }
+            web => close_web(web),
+        }
         self.sound_changed(false);
         if next == 0 {
             self.open_tab(core::START, false);
@@ -1234,6 +1243,16 @@ impl App {
             self.downs.borrow_mut().retain(|d| d.0 != id);
             self.say(&text.unwrap_or_default());
         }
+        // Nothing more to wait for.
+        let over: Vec<_> = {
+            let (downs, mut list) = (self.downs.borrow(), self.lasting.borrow_mut());
+            let (stay, over) = std::mem::take(&mut *list).into_iter().partition(|l| downs.iter().any(|d| d.1 == l.0));
+            *list = stay;
+            over
+        };
+        for (_, w) in over {
+            close_web(Some(w));
+        }
     }
 
     fn download_button(&'static self, tab: u64, what: &str, id: u64) {
@@ -1260,7 +1279,9 @@ impl App {
                 ("stop", op) => {
                     self.downs.borrow_mut().retain(|d| d.0 != id);
                     if let Some(op) = op {
-                        let _ = op.Cancel(); // takes the half file with it
+                        let _r = op.Cancel(); // takes the half file with it
+                        #[cfg(feature = "drive")]
+                        drive::note(&format!("  cancel {_r:?}"));
                     }
                     self.st(|s| {
                         s.desk.downs.retain(|d| d.id != id);
