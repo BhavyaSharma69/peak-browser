@@ -26,13 +26,13 @@ h2{font-size:clamp(32px,4.9vw,66px);line-height:.99;letter-spacing:-.032em;font-
 .hero .perched{width:clamp(130px,min(15vw,22.5vh),240px);margin-bottom:-5px}.perched svg,.seated svg{display:block;width:100%;height:auto}
 .seated{width:clamp(110px,13vw,170px)}
 
-section{position:relative}.naps,.exam{padding-block:clamp(72px,9vw,132px)}.exam{padding-bottom:36px}.naps{padding-block:clamp(56px,6vw,88px) 24px}
+section{position:relative}.naps,.exam{padding-block:clamp(72px,9vw,132px)}.exam{padding-bottom:36px}.naps{padding-block:clamp(56px,6vw,88px) 0}.naps-foot .after{margin-block:0;padding-block:22px 24px}.naps-foot .after::after{content:"";display:block}
 main{background:var(--ground)}
 .band{background:var(--near);padding-block:clamp(64px,8vw,120px)}
 .say{margin-bottom:clamp(28px,3.4vw,48px)}.say h2{max-width:15em}.say p,.tube p{font-size:clamp(18px,1.5vw,21px);max-width:33em;margin:20px 0 0}
 .after{max-width:42em;margin:clamp(26px,3vw,40px) 0 0;color:var(--dim)}.after b{color:var(--ink);font-weight:600}
 
-.naps .say{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 56px;align-items:end}.naps .say p{margin:0}
+.naps .say{margin-bottom:0;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 56px;align-items:end}.naps .say p{margin:0}
 .swipe .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:0 56px;align-items:start}.swipe .say{margin:0;position:sticky;top:12vh}.swipe .after{grid-column:2;max-width:720px}
 .tube{padding-top:clamp(20px,3vw,40px)}
 .tube .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0 clamp(36px,4.5vw,72px);align-items:start}.tube .tx,.tube .moves{grid-column:2}.tube .demo{grid-column:1;grid-row:1/3;position:sticky;top:10vh}
@@ -66,12 +66,10 @@ footer{background:var(--ground);padding:36px 0 52px;font-size:16px}footer p{marg
 @media(max-width:1060px){.swipe .wrap{grid-template-columns:minmax(0,1fr);gap:36px}.swipe .say{position:static}.swipe .after{grid-column:1}}
 @media(max-width:900px){.naps .say,.tube .wrap,.serious .wrap,.camp .wrap{grid-template-columns:minmax(0,1fr)}.exam dl{grid-template-columns:1fr;gap:26px}.pick{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 10px}.tube .tx,.tube .moves,.tube .demo{grid-column:1}.tube .demo{grid-row:auto;position:static;margin-top:30px}}
 @media(max-width:699px){.wrap,.top{width:calc(100% - 36px)}body{font-size:17px}.hero{height:clamp(900px,128svh,1000px);max-height:none;align-items:start}.hero .sc-summit{--y:77%}.hero .sc-moon{top:61%}.hero .wrap{padding:92px 0 0}.hero p{margin-top:18px}.get{margin-top:22px}.top nav{gap:18px;font-size:15px}.top nav a:first-child{display:none}.pick{grid-template-columns:repeat(3,minmax(0,1fr))}h1{font-size:clamp(36px,10.9vw,60px)}.hero .perched{width:clamp(130px,38vw,170px)}.hero .fine{margin-top:12px;max-width:22em}.hero .btn{min-height:52px;padding:0 20px;font-size:17px;flex:1 1 100%;justify-content:center;max-width:340px}.window{border-radius:8px}.camp ol{padding-left:1.1em}}
-.sw{width:100%}.swipe .sw{margin:0}.sw-window,.np-win{box-shadow:0 0 0 1px var(--line)}.sw-pad{box-shadow:0 0 0 1px var(--line)}
+.sw{width:100%}.swipe .sw{margin:0}.sw-window{box-shadow:0 0 0 1px var(--line)}.sw-pad{box-shadow:0 0 0 1px var(--line)}
 @media(min-width:700px){.hero .sc-left{height:24%}}
 .demo .home u{overflow:hidden;background:none}.demo .home svg{display:block;width:100%;height:100%}.demo .vid{background:var(--near)!important}.demo .vid>svg{position:absolute;inset:0;width:100%;height:100%}.demo .vid::before,.demo .vid::after{z-index:1}.demo .vid::before{width:auto;height:auto;border:0;content:none}
 @media(max-width:899px){.demo .win{max-width:520px;margin-inline:auto}}
-@media(pointer:fine) and (min-width:700px){.np-tab{height:28px}.np-gut{max-height:250px}}
-@media(max-width:699px){.np-tab:nth-child(n+13){display:none}}
 .sum output.no{color:var(--dim);font-weight:400;font-size:.6em}
 .top nav a{min-width:44px;justify-content:center}
 @media(max-width:440px){.sum div{flex-wrap:wrap;padding:6px 20px 12px;gap:0}.sum input{flex:1 0 100%}}

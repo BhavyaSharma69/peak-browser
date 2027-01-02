@@ -25,8 +25,6 @@ h=h.replace('<!--yt-->',rd(P+'thumbs.html')+''.join(drawn(demo(n)) for n,_,_ in 
 for n in ('scene','naps','swipe'):
     css+=rd(parts+n+'.css'); js+=rd(parts+n+'.js')+'\n'
     f=rd(parts+n+'.html')
-    if n=='naps':
-        f=re.sub(r'<h2 class="np-h".*?</h2>\s*(<p class="np-(?:lead|intro|p|sub)".*?</p>)?','',f,flags=re.S).replace('aria-labelledby="np-h"','aria-label="Try it: 47 tabs"')
     if n!='scene': h=h.replace(f'<!--{n}-->',f)
 def el(f,cls):
     i=f.find(f'<div class="{cls}'); 
