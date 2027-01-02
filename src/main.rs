@@ -3,6 +3,7 @@
 #![recursion_limit = "1024"]
 
 mod core;
+mod habits;
 mod look;
 mod splash;
 mod start;

@@ -3,7 +3,7 @@
 use super::*;
 use std::io::Write;
 
-fn note(line: &str) {
+pub(super) fn note(line: &str) {
     let path = std::env::var_os("PEAK_LOG").unwrap_or("drive.log".into());
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = writeln!(f, "{line}");
@@ -118,13 +118,14 @@ impl App {
                 });
             }
             // Clicks the middle of the first thing that a selector finds.
-            "on" => {
+            "on" | "hov" => {
+                let go = if what == "on" { "click" } else { "move" };
                 let js = format!("(()=>{{const e=document.querySelector({});e.scrollIntoView({{block:'center'}});const r=e.getBoundingClientRect();return Math.round(r.x+Math.min(40,r.width/2))+' '+Math.round(r.y+r.height/2)}})()", core::json(&rest));
                 let id = self.st(|s| s.active);
                 self.ask_page(id, &js, |a, r| {
                     let at = page::from_json(&r).unwrap_or_default();
                     let (x, y) = at.split_once(' ').unwrap_or(("0", "0"));
-                    let line = format!("click {x} {}", y.parse::<f64>().unwrap_or(0.0) + look::height(false));
+                    let line = format!("{go} {x} {}", y.parse::<f64>().unwrap_or(0.0) + look::height(false));
                     a.later(move |a| a.drive(&line));
                 });
             }
@@ -158,6 +159,11 @@ impl App {
                     };
                     (format!("  message {:?} memory {:?} answer {:?} bookmarks {} notes {} closed {}", s.message, core::megabytes(s.memory), s.answer, s.bookmarks.len(), s.notes.len(), s.closed.len()), s.tabs.iter().map(tab).collect::<Vec<_>>())
                 });
+                let guesses = self.st(|s| {
+                    let list: Vec<String> = s.habits.guesses(local_time(), 3).into_iter().map(|g| format!("{} {:.2} {:?}", g.url, g.sure, g.why)).collect();
+                    format!("{} score {:?}", list.join(", "), s.habits.score())
+                });
+                note(&format!("  guesses {guesses}"));
                 note(&format!("{message}\n{}\n  address {:?}", list.join("\n"), window_text(self.edit)));
             }
             "shot" => self.shot(rest),

@@ -2083,7 +2083,7 @@ impl Delegate {
         let history = self.st(|s| s.history.clone());
         core::save(&self.file("history.json"), &history);
         let mut files = std::collections::BTreeMap::new();
-        for name in ["settings.json", "bookmarks.json", "history.json", "workspaces.json", "session.json", "notes.json", "blocklist.txt", "jokes.txt"] {
+        for name in ["settings.json", "bookmarks.json", "history.json", "workspaces.json", "session.json", "notes.json", "habits.json", "blocklist.txt", "jokes.txt"] {
             if let Ok(t) = std::fs::read_to_string(self.file(name)) {
                 files.insert(name.to_string(), t);
             }

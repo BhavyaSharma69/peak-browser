@@ -1,0 +1,99 @@
+size 1240 760
+front
+wait 6000
+state
+shot 80-next
+js document.querySelector('.next')?.innerText
+js document.querySelector('link[rel=preconnect]')?.href
+js document.querySelector('.next a').click()
+wait 6000
+state
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+key ctrl+t
+wait 2000
+shot 81-after
+js document.querySelector('.next')?.innerText
+key ctrl+l
+wait 300
+type e
+wait 900
+shot 82-letter
+state
+key enter
+wait 5000
+state
+key ctrl+t
+wait 2000
+js document.querySelectorAll('.next .no').length
+on .next .no
+wait 2500
+state
+shot 83-forgot
+js location.href='peak://set/clear'
+wait 800
+state
+set early-1
+open http://127.0.0.1:8123/near.html
+wait 2500
+hov #a
+wait 1800
+js window.seen
+set early-2
+open http://127.0.0.1:8123/near.html
+wait 2500
+hov #a
+wait 1800
+js window.seen
+on #a
+wait 5000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+state
+key ctrl+w
+wait 1200
+on #b
+wait 5000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+state
+key ctrl+w
+wait 1200
+hov #c
+wait 1800
+js window.seen
+on #c
+wait 5000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+state
+key ctrl+w
+wait 1200
+on #d
+wait 5000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+state
+key ctrl+w
+wait 1200
+hov #e
+wait 1800
+js window.seen
+on #e
+wait 5000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+state
+key ctrl+w
+wait 1200
+on #f
+wait 5000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+state
+key ctrl+w
+wait 1200
+open peak://settings
+wait 1500
+js [...document.querySelectorAll('.row b')].map(e=>e.textContent).filter(t=>/uess|Connect|heavy|sooner/.test(t))
+js [...document.querySelectorAll('.row')].find(e=>/How good/.test(e.textContent)).scrollIntoView()
+wait 500
+shot 84-settings
+set unlearn
+wait 800
+state
+wait 800
+quit

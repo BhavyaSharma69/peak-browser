@@ -355,7 +355,7 @@ impl App {
         if let Some(rest) = url.strip_prefix("peak://") {
             if let Some(name) = rest.strip_prefix("set/") {
                 // Only a click on one of Peak's own pages counts.
-                if by_hand && core::has_controls(source.split(['?', '#']).next().unwrap_or("")) {
+                if by_hand && core::may_set(source.split(['?', '#']).next().unwrap_or(""), name) {
                     let name = name.to_string();
                     self.later(move |app| app.setting(id, &name));
                 }
@@ -445,6 +445,9 @@ impl App {
             if !t.loading && !t.private && core::is_web(&url) && !core::leads_away(&url) {
                 core::add_history(&mut s.history, &core::lasting(&url), &t.title);
                 s.history_changed = true;
+                if id == s.active && s.settings.guess {
+                    s.habits.visit(&url, &t.title, local_time());
+                }
             }
         });
         self.refresh_soon();
@@ -459,6 +462,8 @@ impl App {
             }
             t.error
         });
+        #[cfg(feature = "drive")]
+        drive::note(&format!("  page {id} finished at {:.3} s", clock()));
         if good && !was_error {
             self.pull(id, view);
         }
@@ -511,7 +516,7 @@ impl App {
                     };
                 }
                 let query = url.split_once("?q=").map_or(String::new(), |(_, q)| core::decode(q.split('&').next().unwrap_or("")));
-                let html = self.own_page(&format!("peak://{path}"), query);
+                let html = self.own_page(&format!("peak://{path}"), query, self.st(|s| s.tab(id).is_none_or(|t| t.private)));
                 return answer(html.as_bytes(), 200, w!("OK"), "text/html; charset=utf-8");
             }
             let mut kind = COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
@@ -533,7 +538,7 @@ impl App {
         }
     }
 
-    fn own_page(&self, url: &str, query: String) -> String {
+    fn own_page(&self, url: &str, query: String, private: bool) -> String {
         self.use_theme();
         let dark = self.is_dark();
         let articles = if url.starts_with(core::READING) { self.articles() } else { vec![] };
@@ -544,7 +549,11 @@ impl App {
         };
         let jokes = std::fs::read_to_string(self.file("jokes.txt")).unwrap_or_default();
         let html = self.st(|s| {
+            let (start, local) = (url == core::START && s.settings.guess && !private, local_time());
             let facts = Facts {
+                next: if start { s.habits.guesses(local, 3) } else { vec![] },
+                early: if start && s.settings.early > 0 { s.habits.sure_of(local).and_then(|g| habits::origin(&g.url)) } else { None },
+                score: s.habits.score(),
                 dark,
                 hour: hour(),
                 name: s.settings.name.clone().unwrap_or_default(),
@@ -585,6 +594,7 @@ impl App {
             (true, include_str!("../../assets/dark.js")),
             (true, include_str!("../../assets/zap.js")),
             (true, include_str!("../../assets/loading.js")),
+            (s.early > 0, include_str!("../../assets/near.js")),
             (true, include_str!("../../assets/notes.js")),
             (s.swipes, include_str!("../../assets/swipe.js")),
             (s.sponsors, include_str!("../../assets/sponsor.js")),
@@ -653,6 +663,7 @@ impl App {
                     t.dirty = rest == "1";
                 }
             }),
+            "near" if !private => self.connect_early(id, rest, true),
             "ready" => self.st(|s| {
                 let here = core::site(&url).unwrap_or_default();
                 if let Some(t) = s.tab(id).filter(|t| t.on == here) {
@@ -991,11 +1002,37 @@ impl App {
         }
     }
 
+    /// Connects to a server that you will probably go to next, see mac.rs.
+    pub(super) fn connect_early(&self, id: u64, url: &str, pointed: bool) {
+        let Some(origin) = habits::origin(url) else { return };
+        let host = core::site(&origin).unwrap_or_default();
+        let (early, often, here) = self.st(|s| (s.settings.early, s.habits.familiar(&host), s.tab(id).map(|t| t.url.clone()).unwrap_or_default()));
+        if early == 0 || early == 1 && !often || !pointed && !often {
+            return;
+        }
+        // A website that saw this happen only for some links could find out which
+        // sites you open often. So it only happens on Peak's own pages, or for every link.
+        if here.starts_with("peak://") || early == 2 && pointed {
+            self.eval(id, &format!("(()=>{{const l=document.createElement('link');l.rel='preconnect';l.href={};(document.head||document.documentElement).append(l);setTimeout(()=>l.remove(),9000)}})()", core::json(&origin)));
+        }
+        // Looking up the address of the server is the other slow part, and Windows remembers it.
+        std::thread::spawn(move || {
+            let _ = std::net::ToSocketAddrs::to_socket_addrs(&(host.as_str(), 443));
+        });
+    }
+
     /// Reads the downloaded block lists, and gets new ones once a week.
     pub(super) fn use_lists(&self) {
         let size = self.st(|s| s.settings.lists);
         let path = self.file(&format!("blocklist-{size}.txt"));
-        *self.refuse.borrow_mut() = Refuse::new(&[std::fs::read_to_string(&path).unwrap_or_default()]);
+        let heavy = self.st(|s| s.settings.heavy);
+        // Reading a big list takes a moment, and the window shouldn't wait for it.
+        // Until it is there, the built-in one is used.
+        let from = path.clone();
+        std::thread::spawn(move || {
+            let text = std::fs::read_to_string(&from).unwrap_or_default();
+            done(Done::Refuse(size, heavy, Refuse::new(&[text], heavy)));
+        });
         let age = std::fs::metadata(&path).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
         if size > 0 && age.is_none_or(|a| a.as_secs() > 7 * 86_400) {
             std::thread::spawn(move || {
@@ -1087,6 +1124,7 @@ impl App {
         }
         self.st(|s| {
             s.history.clear();
+            s.habits.clear();
             s.closed.clear();
             s.history_changed = true;
         });

@@ -1,0 +1,83 @@
+# Heavy extras that other companies add to a page: chat bubbles, pop-ups,
+# recorders of what you do, and notification nags. None of them is an ad.
+# --- chat bubbles
+widget.intercom.io
+js.intercomcdn.com
+js.driftt.com
+js.drift.com
+embed.tawk.to
+v2.zopim.com
+ekr.zdassets.com
+client.crisp.chat
+cdn.livechatinc.com
+static.olark.com
+code.tidio.co
+widget-v4.tidiochat.com
+smartsuppchat.com
+wchat.freshchat.com
+config.gorgias.chat
+js.usemessages.com
+salesiq.zoho.com
+salesiq.zohopublic.com
+chat-assets.frontapp.com
+widget.userlike.com
+# --- pop-ups and newsletters
+static.klaviyo.com
+static-tracking.klaviyo.com
+widget.privy.com
+load.sumo.com
+load.sumome.com
+omappapi.com
+justuno.com
+wisepops.com
+wisepops.net
+getsitecontrol.com
+sleeknote.com
+mailmunch.co
+attn.tv
+wheelio-app.com
+# --- recorders
+smartlook.com
+inspectlet.com
+logrocket.io
+logrocket.com
+lr-in.com
+lr-ingest.io
+lr-ingest.com
+contentsquare.net
+decibelinsight.net
+quantummetric.com
+sessioncam.com
+glassboxdigital.io
+datadoghq-browser-agent.com
+uxcam.com
+mouseflow.cloud
+# --- measuring
+cdn.segment.com
+cdn.rudderlabs.com
+us-assets.i.posthog.com
+eu-assets.i.posthog.com
+pendo.io
+static.cloudflareinsights.com
+go-mpulse.net
+akstat.io
+hs-analytics.net
+hs-banner.com
+munchkin.marketo.net
+pi.pardot.com
+6sc.co
+tag.demandbase.com
+bizible.com
+x.clearbitjs.com
+lfeeder.com
+leadfeeder.com
+snitcher.com
+# --- notification nags
+pushcrew.com
+pushowl.com
+gravitec.net
+web.webpushs.com
+webpushr.com
+truepush.com
+aimtell.com
+notix.io
