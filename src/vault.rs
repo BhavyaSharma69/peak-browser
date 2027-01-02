@@ -257,7 +257,7 @@ impl Backup {
 /// The only files a backup may write, so a crafted one can't touch others.
 pub fn allowed_file(name: &str) -> bool {
     let id = |s: &str| !s.is_empty() && s.len() < 30 && s.bytes().all(|b| b.is_ascii_digit());
-    ["settings.json", "bookmarks.json", "history.json", "workspaces.json", "session.json", "notes.json", "blocklist.txt", "jokes.txt"]
+    ["settings.json", "bookmarks.json", "history.json", "workspaces.json", "session.json", "notes.json", "habits.json", "blocklist.txt", "jokes.txt"]
         .contains(&name)
         || name.strip_prefix("reading/").and_then(|n| n.strip_suffix(".json")).is_some_and(id)
 }

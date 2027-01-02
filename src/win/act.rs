@@ -447,7 +447,7 @@ impl App {
         let (key, value) = path.trim_end_matches('/').split_once('-').unwrap_or((path.trim_end_matches('/'), ""));
         let n: u64 = value.parse().unwrap_or(0);
         // Some settings live in the scripts of every page.
-        let in_pages = ["video", "sponsors", "memory", "cookies", "ads", "swipes"].contains(&key);
+        let in_pages = ["video", "sponsors", "memory", "cookies", "ads", "swipes", "early"].contains(&key);
         match key {
             "name" => {
                 if query.is_empty() {
@@ -491,6 +491,25 @@ impl App {
             "live" => self.change(|s| s.live_limit = (n as usize).clamp(2, 50)),
             "saver" => self.change(|s| s.saver = n.min(100) as u32),
             "search" => self.change(|s| s.google = n == 1),
+            "guess" => self.change(|s| s.guess = !s.guess),
+            "early" => self.change(|s| s.early = n.min(2) as u8),
+            "eager" => self.change(|s| s.eager = !s.eager),
+            "heavy" => {
+                self.change(|s| s.heavy = !s.heavy);
+                self.use_lists();
+            }
+            "unlearn" | "forget" => {
+                self.st(|s| {
+                    if key == "forget" {
+                        s.habits.hide(value);
+                    } else {
+                        s.habits.clear();
+                    }
+                    s.history_changed = true;
+                });
+                self.save_all();
+                self.say(if key == "forget" { "Won't guess that one again" } else { "Forgot everything about your habits" });
+            }
             "lists" => {
                 self.change(|s| s.lists = n.min(2) as u8);
                 self.use_lists();

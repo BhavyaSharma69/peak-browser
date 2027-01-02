@@ -6,6 +6,7 @@
 
 use crate::look::{self, Box2, Look, Scene, Shape, Spot, Step, TabLook};
 use crate::core::{self, Facts, Page, Session, Settings, TabInfo, Workspace};
+use crate::habits::{self, Habits};
 use crate::study;
 use block2::{DynBlock, RcBlock};
 use objc2::rc::Retained;
@@ -145,6 +146,7 @@ struct State {
     icons_asked: BTreeSet<String>,
     refresh_queued: bool,
     history_changed: bool,
+    habits: Habits,
     typed_len: usize,
 }
 
@@ -927,7 +929,7 @@ define_class!(
 
     unsafe impl WKURLSchemeHandler for Delegate {
         #[unsafe(method(webView:startURLSchemeTask:))]
-        fn serve(&self, _w: &WKWebView, task: &ProtocolObject<dyn WKURLSchemeTask>) {
+        fn serve(&self, w: &WKWebView, task: &ProtocolObject<dyn WKURLSchemeTask>) {
             let Some(url) = (unsafe { task.request() }).URL() else { return };
             let text = url.absoluteString().map(|s| s.to_string()).unwrap_or_default();
             let query = text.split_once("?q=").map_or(String::new(), |(_, q)| core::decode(q.split('&').next().unwrap_or("")));
@@ -939,9 +941,19 @@ define_class!(
             let (dark, hour, name) = (self.is_dark(), hour(), self.st(|s| s.settings.name.clone()).unwrap_or_default());
             let (articles, hits, logins) = self.page_facts(&text, &query);
             let (battery, local, jokes) = (extras::battery_now(), local_time(), self.jokes());
+            let private = self.tab_by_web(w, |t| t.private).unwrap_or(true);
+            if text == core::START && !private {
+                // You will go to the surest guess soon, so the connection can be made now.
+                let sure = self.st(|s| s.habits.sure_of(local).filter(|_| s.settings.guess));
+                if let Some(g) = sure {
+                    self.connect_early(w, &g.url, false);
+                }
+            }
             let html = self
                 .st(|s| {
                     let facts = Facts {
+                        next: if text == core::START && s.settings.guess && !private { s.habits.guesses(local, 3) } else { vec![] },
+                        score: s.habits.score(),
                         notes: &s.extra.notes,
                         articles,
                         hits,
@@ -989,6 +1001,13 @@ define_class!(
             if let Some(rest) = body.strip_prefix("zap|") {
                 if let Some((_, selector)) = rest.split_once('|') {
                     self.zapped(&web, selector);
+                }
+                return;
+            }
+            if let Some(origin) = body.strip_prefix("near|") {
+                let private = self.tab_by_web(&web, |t| t.private).unwrap_or(true);
+                if !private {
+                    self.connect_early(&web, origin, true);
                 }
                 return;
             }
@@ -1359,10 +1378,17 @@ define_class!(
         fn addressEntered(&self, _s: Option<&AnyObject>) {
             let text = self.ui().address.stringValue().to_string();
             let url = core::resolve(&text, self.st(|s| s.settings.google));
-            self.active_tab(|t| t.trail = None);
-            let id = self.st(|s| {
+            let private = self.active_tab(|t| {
+                t.trail = None;
+                t.private
+            });
+            let (id, url) = self.st(|s| {
+                let url = s.habits.proper(&url);
+                if private == Some(false) {
+                    s.habits.typed(&url);
+                }
                 s.typed_len = 0;
-                s.active
+                (s.active, url)
             });
             self.focus_page();
             self.go(id, &url);
@@ -1600,6 +1626,9 @@ define_class!(
         #[unsafe(method(toggleLite:))]
         fn toggleLite(&self, _s: Option<&AnyObject>) {
             self.change(|s| s.lite = !s.lite);
+            if self.st(|s| s.settings.lite && s.lite_list.is_none()) {
+                self.compile_lite();
+            }
             self.apply_rules();
             // Autoplay is fixed when a page is created, so rebuild them.
             let (active, ids) = self.st(|s| {
@@ -1623,7 +1652,7 @@ define_class!(
             if let Some(site) = self.active_site() {
                 self.change(|s| flip(&mut s.ads_off, site));
                 self.install_scripts();
-                self.compile_ads(true);
+                self.use_ads(true);
             }
         }
         #[unsafe(method(toggleSiteJS:))]
@@ -1732,7 +1761,7 @@ define_class!(
         }
         #[unsafe(method(reloadBlockList:))]
         fn reloadBlockList(&self, _s: Option<&AnyObject>) {
-            self.compile_ads(true);
+            self.use_ads(true);
         }
     }
 );
@@ -1910,11 +1939,14 @@ impl Delegate {
             core::load::<Vec<Page>>(&self.file("history.json")),
         );
         let workspaces = core::load::<Vec<Workspace>>(&self.file("workspaces.json"));
+        let me_habits = self.file("habits.json");
         self.st(|s| {
             s.workspaces = workspaces;
             s.settings = settings;
             s.bookmarks = bookmarks;
             s.history = history;
+            s.habits = core::load(&me_habits);
+            s.habits.begin(&s.history, local_time() as i64 - core::now() as i64);
         });
         if self.st(|s| s.settings.seen < 2) {
             // Version 2 turns dark websites on by itself, once.
@@ -1932,10 +1964,13 @@ impl Delegate {
         self.ui().window.makeKeyAndOrderFront(None);
         #[allow(deprecated)]
         NSApplication::sharedApplication(mtm).activateIgnoringOtherApps(true);
-        self.compile_lite();
-        self.load_extras();
+        // Opens the tabs as soon as the block list is there. Everything else can wait.
+        self.use_ads(false);
         self.use_big_list(false);
-        self.compile_ads(false); // opens the tabs when the block list is ready
+        if self.st(|s| s.settings.lite) {
+            self.compile_lite();
+        }
+        self.load_extras();
         let timer = unsafe {
             NSTimer::scheduledTimerWithTimeInterval_target_selector_userInfo_repeats(
                 1.0,
@@ -1982,14 +2017,15 @@ impl Delegate {
                     })
                     .collect(),
             };
-            let h = std::mem::take(&mut s.history_changed).then(|| s.history.clone());
+            let h = std::mem::take(&mut s.history_changed).then(|| (s.history.clone(), s.habits.clone()));
             (session, h)
         });
         let mut last = self.st(|s| s.session_saved);
         core::save_if_new(&self.file("session.json"), &session, &mut last);
         self.st(|s| s.session_saved = last);
-        if let Some(h) = history {
+        if let Some((h, habits)) = history {
             core::save(&self.file("history.json"), &h);
+            core::save(&self.file("habits.json"), &habits);
         }
     }
 
@@ -2510,6 +2546,12 @@ impl Delegate {
         if !exists {
             return;
         }
+        self.st(|s| {
+            let local = local_time();
+            if let Some(t) = s.tabs.iter().find(|t| t.id == id && !t.private && !t.title.is_empty()) {
+                s.habits.arrive(&t.url, local);
+            }
+        });
         self.leave_mini(id);
         self.wake(id);
         if self.active_web().is_none() {
@@ -2655,13 +2697,14 @@ impl Delegate {
                 })
                 .collect();
             if now {
-                core::to_sleep(&list, 10, usize::MAX)
-            } else if s.extra.saving {
-                let secs = if s.settings.sleep_secs == 0 { 60 } else { s.settings.sleep_secs.min(60) };
-                core::to_sleep(&list, secs, s.settings.live_limit.min(2))
-            } else {
-                core::to_sleep(&list, s.settings.sleep_secs, s.settings.live_limit)
+                return core::to_sleep(&list, 10, usize::MAX);
             }
+            let (mut secs, mut live) = (s.settings.sleep_secs, s.settings.live_limit);
+            if s.extra.saving {
+                (secs, live) = (if secs == 0 { 60 } else { secs.min(60) }, live.min(2));
+            }
+            let (secs, live) = if s.settings.eager { habits::patience(free_memory(), secs, live) } else { (secs, live) };
+            core::to_sleep(&list, secs, live)
         });
         let n = ids.len();
         for id in ids {
@@ -2756,7 +2799,7 @@ impl Delegate {
                     // Only a click on the settings page itself counts.
                     let real = main
                         && action.navigationType() == WKNavigationType::LinkActivated
-                        && core::has_controls(&web_url(web));
+                        && core::may_set(&web_url(web), name);
                     let after = if real { After::Setting(name.to_string()) } else { After::Nothing };
                     return (P::Cancel, after);
                 }
@@ -2879,6 +2922,9 @@ impl Delegate {
             if changed && !loading && !t.private && core::is_web(&t.url) {
                 core::add_history(&mut s.history, &t.url, &t.title);
                 s.history_changed = true;
+                if t.id == s.active && s.settings.guess {
+                    s.habits.visit(&t.url, &t.title, local_time());
+                }
             }
             (changed, moved)
         });
@@ -3032,7 +3078,9 @@ impl Delegate {
         let found = self.st(|s| {
             let grew = typed.len() > s.typed_len; // don't fight the delete key
             s.typed_len = typed.len();
-            grew.then(|| core::complete(&typed, &s.bookmarks, &s.history)).flatten()
+            let local = local_time();
+            let guess = s.settings.guess;
+            grew.then(|| s.habits.complete(&typed, local).filter(|_| guess).or_else(|| core::complete(&typed, &s.bookmarks, &s.history))).flatten()
         });
         let (Some(full), Some(editor)) = (found, ui.address.currentEditor()) else { return };
         if editor.selectedRange().location != typed.len() {
@@ -3040,6 +3088,12 @@ impl Delegate {
         }
         editor.setString(&ns(&full));
         editor.setSelectedRange(NSRange::new(typed.len(), full.len() - typed.len()));
+        if !full.contains('/') && self.active_tab(|t| t.private) == Some(false) {
+            if let Some(web) = self.active_web() {
+                let url = self.st(|s| s.habits.proper(&format!("https://{}", full.to_lowercase())));
+                self.connect_early(&web, &url, false);
+            }
+        }
     }
 
     // ---- blocking, scripts, appearance
@@ -3072,10 +3126,13 @@ impl Delegate {
         });
     }
 
-    fn compile_ads(&self, reload: bool) {
+    /// Puts the built-in block list to work. WebKit keeps what it compiled, under a
+    /// name made from the rules, so a normal start only has to look it up.
+    fn use_ads(&self, reload: bool) {
         let extra = std::fs::read_to_string(self.file("blocklist.txt")).unwrap_or_default();
-        let rules = self.st(|s| core::ad_rules(&extra, &s.settings.ads_off));
-        self.compile("ads", &rules, move |me, list| {
+        let rules = self.st(|s| core::ad_rules(&extra, s.settings.heavy, &s.settings.ads_off));
+        let name = format!("ads-{}", core::mark(&rules));
+        let ready = move |me: &Delegate, list: Option<Retained<WKContentRuleList>>| {
             if list.is_some() {
                 me.st(|s| s.ads_list = list.clone());
             } else {
@@ -3086,7 +3143,41 @@ impl Delegate {
             if reload {
                 me.reload();
             }
+        };
+        let Some(store) = (unsafe { WKContentRuleListStore::defaultStore(self.mtm()) }) else { return ready(self, None) };
+        let (me, id) = (self.retain(), ns(&name));
+        let done = RcBlock::new(move |list: *mut WKContentRuleList, _e: *mut NSError| {
+            if let Some(list) = unsafe { Retained::retain(list) } {
+                return ready(&me, Some(list));
+            }
+            let keep = name.clone();
+            me.compile(&name, &rules, move |me, list| {
+                let made = list.is_some();
+                ready(me, list);
+                if made {
+                    me.drop_old_lists("ads", keep.clone());
+                }
+            });
         });
+        unsafe { store.lookUpContentRuleListForIdentifier_completionHandler(Some(&id), Some(&done)) };
+    }
+
+    /// Connects to a server that you will probably go to next. Nothing is asked of
+    /// it. Banks are left out, and so are sites that you don't open often, unless
+    /// you chose to connect to any link you point at.
+    fn connect_early(&self, web: &WKWebView, url: &str, pointed: bool) {
+        let Some(origin) = habits::origin(url) else { return };
+        let host = core::site(&origin).unwrap_or_default();
+        let ok = self.st(|s| match s.settings.early {
+            0 => false,
+            1 => s.habits.familiar(&host),
+            _ => pointed || s.habits.familiar(&host),
+        });
+        // The page isn't told, or it could find out which sites you open often.
+        // Not public API, so check before asking.
+        if let Some(u) = NSURL::URLWithString(&ns(&origin)).filter(|_| ok && responds(web, sel!(_preconnectToServer:))) {
+            let _: () = unsafe { msg_send![web, _preconnectToServer: &*u] };
+        }
     }
 
     fn apply_rules(&self) {
@@ -3145,14 +3236,14 @@ impl Delegate {
                 if list.is_some() {
                     me.st(|s| s.big_list = list.clone());
                     me.apply_rules();
-                    me.drop_old_lists(keep.clone());
+                    me.drop_old_lists("list-", keep.clone());
                 }
             });
         });
         unsafe { store.lookUpContentRuleListForIdentifier_completionHandler(Some(&id), Some(&done)) };
     }
 
-    fn drop_old_lists(&self, keep: String) {
+    fn drop_old_lists(&self, kind: &'static str, keep: String) {
         let Some(store) = (unsafe { WKContentRuleListStore::defaultStore(self.mtm()) }) else { return };
         let store2 = store.clone();
         let done = RcBlock::new(move |names: *mut NSArray<NSString>| {
@@ -3160,7 +3251,7 @@ impl Delegate {
             let ignore = RcBlock::new(|_e: *mut NSError| {});
             for n in names.to_vec() {
                 let text = n.to_string();
-                if text.starts_with("list-") && text != keep {
+                if text.starts_with(kind) && text != keep {
                     unsafe {
                         store2.removeContentRuleListForIdentifier_completionHandler(Some(&n), Some(&ignore))
                     };
@@ -3203,6 +3294,9 @@ impl Delegate {
         }
         let (sponsors, memory) = self.st(|s| (s.settings.sponsors, s.settings.page_memory));
         list.push((include_str!("../assets/loading.js").into(), true, false));
+        if self.st(|s| s.settings.early > 0) {
+            list.push((include_str!("../assets/near.js").into(), true, false));
+        }
         if self.st(|s| s.settings.swipes) {
             list.push((include_str!("../assets/swipe.js").into(), true, false));
         }
@@ -3256,6 +3350,7 @@ impl Delegate {
         }
         self.st(|s| {
             s.history.clear();
+            s.habits.clear();
             s.closed.clear();
             s.settings.accounts.clear();
             s.icons.clear();
@@ -3874,6 +3969,28 @@ impl Delegate {
                 self.change(|s| s.swipes = !s.swipes);
                 self.install_scripts();
             }
+            "guess" => self.change(|s| s.guess = !s.guess),
+            "early" => {
+                self.change(|s| s.early = n.min(2) as u8);
+                self.install_scripts();
+            }
+            "eager" => self.change(|s| s.eager = !s.eager),
+            "heavy" => {
+                self.change(|s| s.heavy = !s.heavy);
+                self.use_ads(false);
+            }
+            "unlearn" | "forget" => {
+                self.st(|s| {
+                    if key == "forget" {
+                        s.habits.hide(value);
+                    } else {
+                        s.habits.clear();
+                    }
+                    s.history_changed = true;
+                });
+                self.save_all();
+                self.say(if key == "forget" { "Won't guess that one again" } else { "Forgot everything about your habits" });
+            }
             "logins" => self.change(|s| s.save_logins = !s.save_logins),
             "saver" => {
                 self.change(|s| s.saver = n.min(100) as u32);
@@ -4349,6 +4466,13 @@ fn local_time() -> u64 {
     let mut t: libc::tm = unsafe { std::mem::zeroed() };
     let off = if unsafe { libc::localtime_r(&now, &mut t) }.is_null() { 0 } else { t.tm_gmtoff };
     (now + off).max(0) as u64
+}
+
+/// How much of the memory is free, in percent, as macOS counts it.
+fn free_memory() -> u32 {
+    let (mut free, mut size) = (0i32, std::mem::size_of::<i32>());
+    let r = unsafe { libc::sysctlbyname(c"kern.memorystatus_level".as_ptr(), (&raw mut free).cast(), &mut size, std::ptr::null_mut(), 0) };
+    if r == 0 && (1..=100).contains(&free) { free as u32 } else { 100 }
 }
 
 fn hour() -> u32 {

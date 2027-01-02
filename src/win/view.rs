@@ -544,11 +544,17 @@ impl App {
         let full = self.st(|s| {
             s.answer = sum.or_else(|| theme::run(&typed));
             // Nothing is completed while deleting, or the delete key wouldn't get anywhere.
-            (n > before).then(|| core::complete(&typed, &s.bookmarks, &s.history)).flatten()
+            let guess = s.settings.guess;
+            (n > before).then(|| s.habits.complete(&typed, local_time()).filter(|_| guess).or_else(|| core::complete(&typed, &s.bookmarks, &s.history))).flatten()
         });
         if let Some(full) = full.filter(|f| f.len() > typed.len()) {
             self.write_address(&full);
             unsafe { SendMessageW(self.edit, EM_SETSEL, Some(WPARAM(typed.encode_utf16().count())), Some(LPARAM(-1))) };
+            let private = self.st(|s| s.now().is_none_or(|t| t.private));
+            if !full.contains('/') && !private {
+                let url = self.st(|s| s.habits.proper(&format!("https://{}", full.to_lowercase())));
+                self.connect_early(&url, false);
+            }
         }
         self.st(|s| s.typed_len = Some(n));
         self.refresh_soon();
@@ -561,7 +567,17 @@ impl App {
             return;
         }
         let (url, id) = self.st(|s| (if typed.starts_with("peak://") { typed.to_string() } else { core::resolve(typed, s.settings.google) }, s.active));
-        self.st(|s| s.tab(id).map(|t| t.trail = None));
+        let url = self.st(|s| {
+            let private = s.tab(id).is_none_or(|t| {
+                t.trail = None;
+                t.private
+            });
+            let url = s.habits.proper(&url);
+            if !private {
+                s.habits.typed(&url);
+            }
+            url
+        });
         self.go(id, &url);
         self.focus_page();
     }

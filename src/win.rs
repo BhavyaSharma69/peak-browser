@@ -13,6 +13,7 @@ mod page;
 mod view;
 
 use crate::core::{self, Page, Refuse, Session, Settings, TabInfo};
+use crate::habits::{self, Habits};
 use crate::look::{self, Scene, Spot};
 use crate::study::Note;
 use crate::theme::{Motion, Theme};
@@ -61,6 +62,8 @@ enum Done {
     Title(u64, String),
     Sponsors(u64, String, Vec<(f64, f64)>),
     Lists,
+    /// A block list that was read, and its size.
+    Refuse(u8, bool, Refuse),
     #[cfg(feature = "drive")]
     Drive(String),
 }
@@ -155,6 +158,7 @@ struct State {
     bookmarks: Vec<Page>,
     history: Vec<Page>,
     history_changed: bool,
+    habits: Habits,
     session_saved: u64,
     notes: Vec<Note>,
     tabs: Vec<Tab>,
@@ -259,6 +263,21 @@ fn clock() -> f64 {
     START.get_or_init(Instant::now).elapsed().as_secs_f64()
 }
 
+/// How much memory is free, on the scale of `habits::patience`. Windows keeps
+/// three quarters in use even on a good day.
+fn free_memory() -> u32 {
+    let mut m = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    if unsafe { GlobalMemoryStatusEx(&mut m) }.is_err() {
+        return 100;
+    }
+    match m.dwMemoryLoad {
+        0..=77 => 100,
+        78..=83 => 35,
+        84..=89 => 20,
+        _ => 10,
+    }
+}
+
 fn hour() -> u32 {
     unsafe { GetLocalTime() }.wHour.into()
 }
@@ -315,6 +334,7 @@ fn private_memory(pid: u32) -> u64 {
 // ---------------------------------------------------------------- start
 
 pub fn run() {
+    clock(); // counts from here
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
@@ -450,7 +470,7 @@ impl App {
                 pill: Cell::default(),
                 ink: Cell::new(0),
                 env: OnceCell::new(),
-                refuse: RefCell::new(Refuse::new(&[])),
+                refuse: RefCell::new(Refuse::new(&[], true)),
                 motion: Motion::default(),
                 jobs: RefCell::default(),
                 queued: Cell::new(false),
@@ -502,14 +522,19 @@ impl App {
     }
 
     fn start(&'static self, asked: Vec<String>) {
+        // WebView2 takes longest, so it goes first and starts while the rest is read.
+        self.make_environment();
         let settings: Settings = core::load(&self.file("settings.json"));
         let bookmarks = core::load(&self.file("bookmarks.json"));
         let history = core::load(&self.file("history.json"));
         let notes = core::load(&self.file("notes.json"));
+        let habits = core::load(&self.file("habits.json"));
         let session: Session = core::load(&self.file("session.json"));
         let new = settings.name.is_none();
         self.st(|s| {
             (s.settings, s.bookmarks, s.history, s.notes) = (settings, bookmarks, history, notes);
+            s.habits = habits;
+            s.habits.begin(&s.history, local_time() as i64 - core::now() as i64);
         });
         self.use_lists();
         self.add_pages(&session.tabs);
@@ -535,7 +560,6 @@ impl App {
             SetTimer(Some(self.window), TICK, 1000, None);
         }
         self.layout();
-        self.make_environment();
         #[cfg(feature = "drive")]
         drive::start(self);
     }
@@ -634,6 +658,9 @@ impl App {
             s.tab(id)?.queued = false;
             s.active = id;
             s.answer = None;
+            if let Some((url, false)) = s.tab(id).filter(|t| !t.title.is_empty()).map(|t| (t.url.clone(), t.private)) {
+                s.habits.arrive(&url, local_time());
+            }
             Some(old)
         });
         let Some(old) = old else { return };
@@ -758,12 +785,13 @@ impl App {
             let keep: Vec<&Tab> = s.tabs.iter().filter(|t| !t.private && t.url != core::WELCOME && t.url != core::TOUR).collect();
             let page = |t: &&Tab| Page { pinned: t.pinned, nested: keep.iter().any(|f| Some(f.id) == t.parent), ..Page::new(&t.url, &t.title) };
             let session = Session { active: keep.iter().position(|t| t.id == s.active).unwrap_or(0), tabs: keep.iter().map(page).collect() };
-            (session, std::mem::take(&mut s.history_changed).then(|| s.history.clone()), s.session_saved)
+            (session, std::mem::take(&mut s.history_changed).then(|| (s.history.clone(), s.habits.clone())), s.session_saved)
         });
         core::save_if_new(&self.file("session.json"), &session, &mut last);
         self.st(|s| s.session_saved = last);
-        if let Some(h) = history {
+        if let Some((h, habits)) = history {
             core::save(&self.file("history.json"), &h);
+            core::save(&self.file("habits.json"), &habits);
         }
     }
 
@@ -792,14 +820,15 @@ impl App {
                 protected: t.audible() && !t.muted || t.dirty || t.keep_awake || t.making,
             };
             let list: Vec<TabInfo> = s.tabs.iter().map(info).collect();
-            let (secs, live) = (s.settings.sleep_secs, s.settings.live_limit);
+            let (mut secs, mut live) = (s.settings.sleep_secs, s.settings.live_limit);
             if now {
-                core::to_sleep(&list, 10, usize::MAX)
-            } else if s.saving {
-                core::to_sleep(&list, if secs == 0 { 60 } else { secs.min(60) }, live.min(2))
-            } else {
-                core::to_sleep(&list, secs, live)
+                return core::to_sleep(&list, 10, usize::MAX);
             }
+            if s.saving {
+                (secs, live) = (if secs == 0 { 60 } else { secs.min(60) }, live.min(2));
+            }
+            let (secs, live) = if s.settings.eager { habits::patience(free_memory(), secs, live) } else { (secs, live) };
+            core::to_sleep(&list, secs, live)
         });
         for id in &ids {
             self.sleep_tab(*id);
@@ -1039,6 +1068,11 @@ impl App {
                     self.eval(id, &format!("globalThis.peakSponsors&&peakSponsors({},{})", core::json(&video), core::json(&parts)));
                 }
                 Done::Lists => self.use_lists(),
+                Done::Refuse(size, heavy, r) => {
+                    if self.st(|s| (s.settings.lists, s.settings.heavy)) == (size, heavy) {
+                        *self.refuse.borrow_mut() = r;
+                    }
+                }
                 #[cfg(feature = "drive")]
                 Done::Drive(line) => self.drive(&line),
             }

@@ -24,7 +24,7 @@ The script tells you if Apple's command line tools or Rust are missing.
 
 - Ads and trackers are blocked before they download.
 - Tabs you haven't used for 5 minutes go to sleep and give their memory back. A ☾ marks them. Click to wake.
-- At most 4 tabs stay awake. Change both numbers in the **Tabs** menu.
+- At most 4 tabs stay awake. Change both numbers in the **Tabs** menu. When memory gets short, it's sooner and fewer.
 - After a restart, only the tab you were on loads.
 
 A tab stays awake while it plays sound, holds text you typed, or you choose **Tabs > Keep This Tab Awake**.
@@ -36,6 +36,22 @@ The Windows version has the same tabs, stacks, themes, loading screens, YouTube 
 Not there yet: video previews while swiping, the command bar, split view, peek, the mini player, the Google account ladder, focus mode, and Peak's own encrypted passwords and backup. WebView2 saves passwords instead, and you can turn that off in Settings.
 
 It is tested by a script on a Windows machine at GitHub (`wintest/`), which also takes screenshots. No one has used it daily yet.
+
+## New in 5.9
+
+**Peak guesses what you open next.** It counts what you open at what time of day, what you open after what, which link you always click on a page, and what you type.
+
+- A new tab shows **Next up**: three guesses that change through the day. Point at one and click × to never see it again.
+- One letter in the address bar can be enough: `y` may be YouTube at night and something else in the morning.
+- **Settings > Guessing** tells how often it was right, and has the switch to turn it off and a button to forget everything. Clearing your browsing data forgets it too.
+- It is simple counting, kept in `habits.json` on your computer. Nothing is sent anywhere. Banks, payment and sign-in pages and private tabs are never counted. It starts out knowing only your old history and needs about a week.
+
+**Meant to feel faster:**
+
+- **Ready before you click.** When the mouse rests on a link to a site you open often, a Mac connects to that site early, and Windows looks up its address. Nothing loads until you click. Settings can widen this to any link or turn it off. On Windows a full early connection was measured and saved nothing, because WebView2 keeps the connections of websites apart.
+- **Starting on a Mac** no longer builds the ad block list again each time. It is kept from the last start.
+- **Heavy extras are blocked too:** chat bubbles, newsletter pop-ups, scripts that record what you do, and notification nags. If you need a site's chat, turn blocking off for that site, or turn off **Settings > Block heavy extras**.
+- **Tabs sleep sooner when memory gets short**, in steps, instead of waiting until it has run out.
 
 ## New in 5.8
 

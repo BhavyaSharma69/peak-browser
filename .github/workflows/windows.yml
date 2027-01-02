@@ -7,7 +7,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       RUSTFLAGS: -C target-feature=+crt-static
     steps:
@@ -43,6 +43,19 @@ jobs:
             if (-not $p.WaitForExit(260000)) { "timed out" | Add-Content "log-$n.txt"; $p.Kill() }
             "exit code $($p.ExitCode)" | Add-Content "log-$n.txt"
           }
+          # Guesses: a history of two weeks at this time of day.
+          $main = $env:PEAK_DIR
+          $env:PEAK_DIR = "$env:RUNNER_TEMP\peakfive"; New-Item -ItemType Directory -Force $env:PEAK_DIR | Out-Null
+          $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); $h = @()
+          foreach ($d in 14..1) { foreach ($s in @(@('https://www.wikipedia.org/','Wikipedia',0),@('https://example.com/','Example Domain',60),@('https://arxiv.org/','arXiv.org',18000))) { $h += @{ url=$s[0]; title=$s[1]; time=($now - $d*86400 + $s[2]) } } }
+          ConvertTo-Json $h | Set-Content "$env:PEAK_DIR\history.json"
+          '{"name":"Tester","toured":true,"seen":2}' | Set-Content "$env:PEAK_DIR\settings.json"
+          $env:PEAK_DRIVE = "$pwd\..\wintest\fifth.txt"; $env:PEAK_LOG = "$pwd\log-fifth.txt"
+          $p = Start-Process ..\target\release\peak.exe -PassThru
+          if (-not $p.WaitForExit(260000)) { "timed out" | Add-Content log-fifth.txt; $p.Kill() }
+          "exit code $($p.ExitCode)" | Add-Content log-fifth.txt
+          Copy-Item "$env:PEAK_DIR\habits.json" habits-five.json -ErrorAction SilentlyContinue
+          $env:PEAK_DIR = $main
           Copy-Item "$env:PEAK_DIR\*.json","$env:PEAK_DIR\crash.txt" . -ErrorAction SilentlyContinue
           Add-Type -AssemblyName System.Drawing
           Get-ChildItem *.bmp | ForEach-Object { $i = [Drawing.Image]::FromFile($_.FullName); $i.Save(($_.FullName -replace 'bmp$','png')); $i.Dispose(); Remove-Item $_ }

@@ -57,6 +57,14 @@ pub struct Settings {
     pub swipes: bool,
     /// Remember the words of pages for searching.
     pub page_memory: bool,
+    /// Guess what you open next, from your habits.
+    pub guess: bool,
+    /// Connect before you click: 0 never, 1 to sites you open often, 2 to any link.
+    pub early: u8,
+    /// Refuse chat bubbles, pop-ups and recorders too.
+    pub heavy: bool,
+    /// Tabs sleep sooner when memory runs short.
+    pub eager: bool,
     /// Battery saver starts at this charge. 0 is never.
     pub saver: u32,
     pub save_logins: bool,
@@ -111,6 +119,10 @@ impl Default for Settings {
             sponsors: true,
             swipes: true,
             page_memory: true,
+            guess: true,
+            early: 1,
+            heavy: true,
+            eager: true,
             saver: 20,
             save_logins: true,
             backup_path: String::new(),
@@ -185,6 +197,12 @@ pub fn save_if_new<T: Serialize>(path: &Path, value: &T, last: &mut u64) {
     if std::mem::replace(last, now) != now {
         save(path, value);
     }
+}
+
+/// A short name for a text, which changes when the text does.
+pub fn mark(text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(text.as_bytes())[..8].iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// A name as it can be shown: one line, and not too long.
@@ -781,6 +799,12 @@ pub fn complete(typed: &str, bookmarks: &[Page], history: &[Page]) -> Option<Str
 // ---------------------------------------------------------------- blocking
 
 const BLOCKLIST: &str = include_str!("../assets/blocklist.txt");
+const HEAVY: &str = include_str!("../assets/heavy.txt");
+
+/// The part of Facebook's code that only watches. The rest is needed to sign in.
+fn facebook_watches(url: &str) -> bool {
+    url.starts_with("https://www.facebook.com/tr") || url.starts_with("https://connect.facebook.net/") && url.contains("/fbevents.js")
+}
 
 fn good_domain(d: &str) -> bool {
     d.len() > 3
@@ -883,14 +907,15 @@ pub fn big_rules(texts: &[String]) -> String {
 pub struct Refuse(std::collections::HashSet<String>);
 
 impl Refuse {
-    pub fn new(texts: &[String]) -> Refuse {
+    pub fn new(texts: &[String], heavy: bool) -> Refuse {
         let (mut block, mut allow) = (BTreeSet::new(), BTreeSet::new());
         for t in texts {
             let (b, a) = parse_list(t);
             block.extend(b);
             allow.extend(a);
         }
-        Refuse(parse_domains(BLOCKLIST).into_iter().chain(block.into_iter().filter(|d| !allow.contains(d))).collect())
+        let more = if heavy { HEAVY } else { "" };
+        Refuse(parse_domains(BLOCKLIST).into_iter().chain(parse_domains(more)).chain(block.into_iter().filter(|d| !allow.contains(d))).collect())
     }
     /// Only for requests to other sites than the page itself.
     pub fn refuses(&self, url: &str, page: &str) -> bool {
@@ -905,7 +930,7 @@ impl Refuse {
             }
             match d.split_once('.') {
                 Some((_, rest)) if rest.contains('.') => d = rest,
-                _ => return url.starts_with("https://www.facebook.com/tr"),
+                _ => return facebook_watches(url),
             }
         }
     }
@@ -914,16 +939,23 @@ impl Refuse {
 pub const AD_CSS: &str = "ins.adsbygoogle,.adsbygoogle,iframe[id^=google_ads_iframe],div[id^=google_ads_iframe],div[id^=div-gpt-ad],div[id^=taboola-],.trc_related_container,.OUTBRAIN,amp-ad{display:none!important}";
 
 /// WebKit content blocker rules as JSON.
-pub fn ad_rules(extra: &str, allowed_sites: &BTreeSet<String>) -> String {
+pub fn ad_rules(extra: &str, heavy: bool, allowed_sites: &BTreeSet<String>) -> String {
     use serde_json::json;
     let mut domains = parse_domains(BLOCKLIST);
     domains.extend(parse_domains(extra));
+    if heavy {
+        domains.extend(parse_domains(HEAVY));
+    }
     domains.sort();
     domains.dedup();
     domains.truncate(40_000);
     let mut rules: Vec<_> = domains.iter().map(|d| block_rule(d)).collect();
     rules.push(json!({
         "trigger": { "url-filter": "^https://www\\.facebook\\.com/tr", "load-type": ["third-party"] },
+        "action": { "type": "block" }
+    }));
+    rules.push(json!({
+        "trigger": { "url-filter": "^https://connect\\.facebook\\.net/.*/fbevents\\.js", "load-type": ["third-party"] },
         "action": { "type": "block" }
     }));
     rules.push(json!({
@@ -999,6 +1031,11 @@ pub fn has_controls(url: &str) -> bool {
     [SETTINGS, PASSWORDS, NOTES, READING, WELCOME].contains(&url.trim_end_matches('/'))
 }
 
+/// Whether a click on this page may do this. The new tab may only forget a guess.
+pub fn may_set(page: &str, name: &str) -> bool {
+    has_controls(page) || page.trim_end_matches('/') == START && name.starts_with("forget-")
+}
+
 /// Undoes the encoding of a form value.
 pub fn decode(s: &str) -> String {
     let b = s.as_bytes();
@@ -1044,6 +1081,10 @@ pub struct Facts<'a> {
     /// What was typed into the history search, and where the words were found.
     pub query: String,
     pub hits: Vec<(Page, String)>,
+    /// What you may open next.
+    pub next: Vec<crate::habits::Guess>,
+    /// How many of the last guesses were right.
+    pub score: (usize, usize),
 }
 
 impl Facts<'_> {
@@ -1305,11 +1346,20 @@ fn settings_page(s: &Settings, f: &Facts) -> String {
         switch("Smart swipes", "Two fingers on the trackpad: on to the next result, post or product, and back to the list. Also to the next page of a list or article.", "swipes", s.swipes),
         switch("Loading screens", "Covers a new site with a small drawing until it is ready, so it doesn't flash.", "splash", s.splash),
         switch("Lite mode", "No images, web fonts or autoplay. Good for slow Wi-Fi.", "lite", s.lite),
+        "</div><h2>Guessing</h2><div class=card>".into(),
+        switch("Guess what I open next", "Learns from the time of day, what you opened before and what you type. It only counts, and nothing leaves this Mac. Banks, sign-in pages and private tabs are left out.", "guess", s.guess),
+        pick(if WIN { "Get ready before I click" } else { "Connect before I click" }, if WIN { "When you point at a link, or a guess is very sure, Peak looks up the website's address early. Nothing loads until you click." } else { "When you point at a link, or a guess is very sure, Peak says hello to the website early. Nothing loads until you click." }, "early", s.early.into(),
+            &[("Off", 0), ("Sites I open often", 1), ("Any link", 2)]),
+        button("How good are the guesses?", &match f.score {
+            (_, n) if n < 10 => "Still learning. Give it about a week.".to_string(),
+            (right, n) => format!("Of the last {n} sites you went to, {right} were among its 3 guesses."),
+        }, "Forget all", "peak://set/unlearn"),
         "</div><h2>Memory</h2><div class=card>".into(),
         pick("Put tabs to sleep after", "A sleeping tab uses no memory and wakes when you click it.", "sleep", s.sleep_secs,
             &[("1 min", 60), ("5 min", 300), ("15 min", 900), ("Never", 0)]),
         pick("Tabs awake at once", "When you go over, the oldest one sleeps.", "live", s.live_limit as u64,
             &[("2", 2), ("4", 4), ("6", 6), ("10", 10)]),
+        switch("Sleep sooner when memory is low", "The less memory is free, the sooner tabs sleep and the fewer stay awake.", "eager", s.eager),
         switch("Light YouTube player", "Opens only the video. Press ⇧⌘Y for the full page.", "video", s.light_video),
         switch("Skip sponsors in YouTube videos", "Times come from SponsorBlock, which viewers fill in.", "sponsors", s.sponsors),
         pick("Battery saver at", "Tabs sleep after 1 minute and only 2 stay awake.", "saver", s.saver.into(),
@@ -1334,6 +1384,7 @@ fn settings_page(s: &Settings, f: &Facts) -> String {
         switch("Block ads and trackers", "Peak refuses to load them, so pages open faster.", "ads", s.ads_blocked),
         pick("Block list", "A bigger list blocks more sites and takes longer to update.", "lists", s.lists.into(),
             &[("Small", 0), ("Normal", 1), ("Big", 2)]),
+        switch("Block heavy extras", "Chat bubbles, newsletter pop-ups and scripts that record what you do. Turn blocking off for a site if you need its chat.", "heavy", s.heavy),
         switch("Say no to cookie pop-ups", "Presses the reject button on common ones.", "cookies", s.refuse_cookies),
         switch("Save passwords", "Encrypted on this Mac, with the key in your Keychain. Don't keep bank or email passwords here.", "logins", s.save_logins),
         mac(button("Your passwords", "See, copy, delete or import them.", "Open", PASSWORDS)),
@@ -1499,6 +1550,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn new_tab_shows_guesses() {
+        let g = crate::habits::Guess { host: "a.com".into(), url: "https://a.com/\"><b>".into(), name: "A<b>".into(), why: "Often after B".into(), sure: 0.9 };
+        let f = Facts { next: vec![g], ..Default::default() };
+        let p = page(START, &Settings::default(), &f).unwrap();
+        assert!(p.contains("Next up") && p.contains("peak://set/forget-a.com"));
+        assert!(!p.contains("<b>A<b>") && !p.contains("\"><b>\""));
+        assert!(!page(START, &Settings::default(), &Facts::default()).unwrap().contains("Next up"));
+        assert!(may_set(START, "forget-a.com") && !may_set(START, "clear") && !may_set("https://x.com/", "forget-a.com") && may_set(SETTINGS, "clear"));
+        assert!(page(SETTINGS, &Settings::default(), &Facts { score: (7, 20), ..Default::default() }).unwrap().contains("Of the last 20 sites you went to, 7 were"));
+    }
+
+    #[test]
     fn leads() {
         for u in ["https://www.google.com/goto?url=CAE", "https://www.google.co.in/url?q=x", "https://search.brave.com/go/v1#Ae", "https://www.bing.com/ck/a?x", "https://duckduckgo.com/l/?uddg=x"] {
             assert!(leads_away(u), "{u}");
@@ -1649,7 +1712,7 @@ mod tests {
     #[test]
     fn rules() {
         let sites = BTreeSet::from(["example.com".to_string(), "bad\"host".to_string()]);
-        let text = ad_rules("0.0.0.0 foo.example\n# c\nnot a domain!\nBAR.test # x", &sites);
+        let text = ad_rules("0.0.0.0 foo.example\n# c\nnot a domain!\nBAR.test # x", true, &sites);
         let v: serde_json::Value = serde_json::from_str(&text).unwrap();
         let v = v.as_array().unwrap();
         assert!(v.len() > 100, "{}", v.len());
@@ -1742,7 +1805,10 @@ mod tests {
 
     #[test]
     fn refusing() {
-        let r = Refuse::new(&["127.0.0.1 ads.example.net\n||tracker.org^\n||fine.org^\n@@||fine.org^".into()]);
+        let r = Refuse::new(&["127.0.0.1 ads.example.net\n||tracker.org^\n||fine.org^\n@@||fine.org^".into()], true);
+        assert!(r.refuses("https://widget.intercom.io/widget/x", "https://shop.com/") && !r.refuses("https://widget.intercom.io/x", "https://app.intercom.io/"));
+        assert!(!Refuse::new(&[], false).refuses("https://widget.intercom.io/widget/x", "https://shop.com/"));
+        assert!(r.refuses("https://connect.facebook.net/en_US/fbevents.js", "https://shop.com/") && !r.refuses("https://connect.facebook.net/en_US/sdk.js", "https://shop.com/"));
         assert!(r.refuses("https://ads.example.net/x.js", "https://news.com/") && r.refuses("https://a.b.tracker.org/p", "https://news.com/"));
         assert!(!r.refuses("https://fine.org/", "https://news.com/") && !r.refuses("https://www.tracker.org/", "https://tracker.org/about"));
         assert!(!r.refuses("https://example.net/", "https://news.com/") && !r.refuses("peak://icon/a", "https://news.com/"));
@@ -1865,7 +1931,8 @@ mod tests {
         let notes = [crate::study::Note { id: 1, url: b[1].url.clone(), title: "Maxwell's equations".into(), quote: "The displacement current completes the symmetry".into(), note: "Ask about this in class".into(), ..Default::default() }];
         let article = crate::study::Article { id: 5, url: b[4].url.clone(), title: "Poynting vector".into(), time: now() - 9000, html: "<p>In physics, the Poynting vector represents the directional energy flux of an electromagnetic field.</p><h2>Definition</h2><p>More text here.</p>".into() };
         for (n, u, hour, dark) in [("pw", PASSWORDS, 9, true), ("no", NOTES, 9, false), ("rl", READING, 9, true), ("ra", "peak://reading/5", 9, true), ("hs", HISTORY, 9, false), ("s0", START, 23, true), ("s1", START, 6, true), ("s2", START, 11, false), ("s3", START, 11, true), ("s4", START, 18, true), ("set", SETTINGS, 9, true), ("setl", SETTINGS, 9, false), ("his", HISTORY, 9, true)] {
-            let f = Facts { hour, dark, name: "Sam Lee".into(), memory: 224_000_000, jokes: String::new(), asleep: 3, tabs: 7, battery: Some((64, true)), local: now() + 19800, bookmarks: &b, history: &b, notes: &notes, articles: vec![article.clone()], logins: vec![(1, "github.com".into(), "sam".into()), (2, "arxiv.org".into(), "me@example.com".into())],
+            let g = |h: &str, n: &str, w: &str| crate::habits::Guess { host: h.into(), url: format!("https://{h}/"), name: n.into(), why: w.into(), sure: 0.6 };
+            let f = Facts { next: vec![g("mail.google.com", "Gmail", "Usually around 9 am"), g("bits-pilani.ac.in", "Bits Pilani", "Often after Gmail"), g("youtube.com", "YouTube", "You open it a lot")], score: (61, 88), hour, dark, name: "Sam Lee".into(), memory: 224_000_000, jokes: String::new(), asleep: 3, tabs: 7, battery: Some((64, true)), local: now() + 19800, bookmarks: &b, history: &b, notes: &notes, articles: vec![article.clone()], logins: vec![(1, "github.com".into(), "sam".into()), (2, "arxiv.org".into(), "me@example.com".into())],
                 query: if n == "hs" { "vector".into() } else { String::new() }, hits: if n == "hs" { vec![(b[4].clone(), "…the Poynting vector represents the directional energy flux…".into())] } else { vec![] } };
             std::fs::write(format!("{dir}/{n}.html"), page(u, &s, &f).unwrap()).unwrap();
             for t in theme::ALL.into_iter().filter(|_| ["s2", "s3", "set", "his"].contains(&n)) {
