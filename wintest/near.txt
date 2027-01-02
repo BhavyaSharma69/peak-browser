@@ -1,0 +1,48 @@
+size 1240 760
+front
+wait 2500
+open http://127.0.0.1:8123/near.html
+wait 2000
+hov #a
+wait 900
+on #a
+wait 4000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return "TIME "+location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+key ctrl+w
+wait 900
+hov #b
+wait 900
+on #b
+wait 4000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return "TIME "+location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+key ctrl+w
+wait 900
+hov #c
+wait 900
+on #c
+wait 4000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return "TIME "+location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+key ctrl+w
+wait 900
+hov #d
+wait 900
+on #d
+wait 4000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return "TIME "+location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+key ctrl+w
+wait 900
+hov #e
+wait 900
+on #e
+wait 4000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return "TIME "+location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+key ctrl+w
+wait 900
+hov #f
+wait 900
+on #f
+wait 4000
+js (()=>{const n=performance.getEntriesByType("navigation")[0];return "TIME "+location.host+" dns "+Math.round(n.domainLookupEnd-n.domainLookupStart)+" connect "+Math.round(n.connectEnd-n.connectStart)+" first byte "+Math.round(n.responseStart)})()
+key ctrl+w
+wait 900
+quit
