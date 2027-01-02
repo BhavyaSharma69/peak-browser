@@ -122,7 +122,7 @@ impl App {
                 let go = if what == "on" { "click" } else { "move" };
                 let js = format!("(()=>{{const e=document.querySelector({});e.scrollIntoView({{block:'center'}});const r=e.getBoundingClientRect();return Math.round(r.x+Math.min(40,r.width/2))+' '+Math.round(r.y+r.height/2)}})()", core::json(&rest));
                 let id = self.st(|s| s.active);
-                self.ask_page(id, &js, |a, r| {
+                self.ask_page(id, &js, move |a, r| {
                     let at = page::from_json(&r).unwrap_or_default();
                     let (x, y) = at.split_once(' ').unwrap_or(("0", "0"));
                     let line = format!("{go} {x} {}", y.parse::<f64>().unwrap_or(0.0) + look::height(false));
